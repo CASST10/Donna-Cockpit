@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.38</title>
+<title>⚖️ Donna Jura v4.39</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -8192,7 +8192,6 @@ const MP_WEEKS = {
       {id:'mp2902b',type:'pr',badge:'FS26 PR F14 lösen',text:'FS26 F14 alle 4 Schritte',time:'2h'},
       {id:'mp2903a',type:'oeff',badge:'FS26 Öff F7 lösen',text:'FS26 Öff F7',time:'1.5h'},
       {id:'mp2903b',type:'oeff',badge:'FS26 Öff F8 lösen',text:'FS26 Öff F8',time:'1.5h'},
-      {id:'mp2904a',type:'oeff',badge:'FS26 Öff F9 lösen',text:'FS26 Öff F9',time:'45min'},
       {id:'mp2904b',type:'oeff',badge:'FS26 Öff F10 lösen',text:'FS26 Öff F10',time:'45min'},
       {id:'mp2904c',type:'oeff',badge:'FS26 Öff F11 lösen',text:'FS26 Öff F11',time:'45min'},
       {id:'mp2904d',type:'oeff',badge:'FS26 Öff F12 lösen',text:'FS26 Öff F12',time:'45min'},
@@ -8203,9 +8202,7 @@ const MP_WEEKS = {
   ]},
   kw49:{label:'KW49',title:'30. Nov – 6. Dez',note:'PR F12 HS26 · Ab Fr: Altprüfungen chronologisch',days:[
     {date:'2026-12-01',label:'Di 1.12',tasks:[
-      {id:'mp120101',type:'oeff',badge:'HS26 Öff F9 lösen',text:'Öff HS26 F9 lösen (Schritte 1+2)',time:'2h vm'},
       {id:'mp120103',type:'pr',badge:'HS26 PR F12 lösen',text:'PR F12 HS26 lösen (Vorbereitung für Mi class)',time:'3h vm'},
-      {id:'mp120201a',type:'oeff',badge:'HS26 Öff F9 korr',text:'Öff HS26 F9 korr + Gesetz',time:'1h'},
       {id:'mp120201b',type:'oeff',badge:'HS26 Öff F10 korr',text:'Öff HS26 F10 korr + Gesetz',time:'1h'},
       {id:'mp120104',type:'rep',badge:'REP',text:'Schwachstellen vertiefen',time:'2h'}]},
     {date:'2026-12-02',label:'Mi 2.12',tasks:[
@@ -8355,22 +8352,23 @@ const MP_WEEKS = {
       {id:'mp123102',type:'rep',badge:'🎆',text:'Silvester ab Mittag — frei',locked:true}]},
     {date:'2027-01-01',label:'Fr 1.1',locked:true,tasks:[{id:'mp010101',type:'fixed',badge:'🎆',text:'Neujahr — frei'}]},
     {date:'2027-01-02',label:'Sa 2.1',tasks:[
-      {id:'mp010201',type:'exam',badge:'HS24 PR',text:'HS 24 Pr: Originaldurchlauf + korr (8h)',time:'8h'}]},
+      {id:'mp010201',type:'exam',badge:'HS24 PR',text:'HS 24 Pr: Originaldurchlauf + korr (8h)',time:'8h'},
+      {id:'mp010202',type:'exam',badge:'HS25 Öff',text:'HS 25 Öff: intensiv-kompakt',time:'2h nm'}]},
     {date:'2027-01-03',label:'So 3.1',tasks:[
       {id:'mp010301',type:'exam',badge:'HS24 Öff',text:'HS 24 Öff: Originaldurchlauf + korr (8h)',time:'8h vm'},
       {id:'mp010302',type:'exam',badge:'FS25 PR',text:'FS 25 Pr: intensiv-kompakt',time:'2h nm'},
       {id:'mp010303',type:'exam',badge:'FS25 Öff',text:'FS 25 Öff: intensiv-kompakt',time:'2h nm'},
       {id:'mp010306',type:'exam',badge:'FS26 PR',text:'FS 26 Pr: intensiv-kompakt',time:'2h nm'},
-      {id:'mp010307',type:'exam',badge:'FS26 Öff',text:'FS 26 Öff: intensiv-kompakt',time:'2h nm'},
+      {id:'mp010307',type:'exam',badge:'FS26 Öff',text:'FS 26 Öff (= Übung F9, Probeprüfung): intensiv-kompakt',time:'2h nm'},
       {id:'mp010304',type:'rep',badge:'REFLEX',text:'Fehleranalyse · alles bereit für Prüfungswoche',locked:true},
       {id:'mp010305',type:'fixed',badge:'💤',text:'früh schlafen!',locked:true}]}
   ]},
-  kw1:{label:'KW1',title:'4.–10. Jan',note:'🎯 Mo Probe PR · Di Probe Öff · Mi REP · Do REP · Fr 8.1 PRÜFUNG ÖFF · Sa+So letzte PR-Rep',days:[
+  kw1:{label:'KW1',title:'4.–10. Jan',note:'🎯 Mo Probe PR · Di Probe Öff (HS26 F9) · Mi REP · Do REP · Fr 8.1 PRÜFUNG ÖFF · Sa+So letzte PR-Rep',days:[
     {date:'2027-01-04',label:'Mo 4.1',tasks:[
       {id:'mp010401a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true},
       {id:'mp010401',type:'probe',badge:'🎯 PROBE PR',text:'HS 25 PR: Probedurchlauf vm vor Arbeit',time:'2h vm',locked:true}]},
     {date:'2027-01-05',label:'Di 5.1',tasks:[
-      {id:'mp010501',type:'probe',badge:'🎯 PROBE ÖFF',text:'HS 25 Öff: Probedurchlauf (5h)',time:'5h vm',locked:true},
+      {id:'mp010501',type:'probe',badge:'🎯 HS26 PK Öff',text:'HS 26 Öff Probeprüfung (= Übung F9): Probedurchlauf (5h)',time:'5h vm',locked:true},
       {id:'mp010502',type:'rep',badge:'REP',text:'Fehler aus Probe sofort analysieren',time:'2h nm'},
       {id:'mp010503',type:'fixed',badge:'💤',text:'abend — früh schlafen!',locked:true}]},
     {date:'2027-01-06',label:'Mi 6.1',tasks:[
@@ -9194,13 +9192,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.38
+//  DONNA JURA — GIST SYNC  v4.39
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.38';
+const DJ_VERSION = '4.39';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
