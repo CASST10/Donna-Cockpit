@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.37</title>
+<title>⚖️ Donna Jura v4.38</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -8210,17 +8210,36 @@ const MP_WEEKS = {
       {id:'mp120104',type:'rep',badge:'REP',text:'Schwachstellen vertiefen',time:'2h'}]},
     {date:'2026-12-02',label:'Mi 2.12',tasks:[
       {id:'mp120202',type:'pr',badge:'HS26 PR F12 class',text:'PR F12 HS26 · Mi class',time:'2h vm'},
-      {id:'mp120203',type:'rep',badge:'REP',text:'Schwachstellen vertiefen',time:'4h'},
+      {id:'mp120203',type:'rep',badge:'REP',text:'Schwachstellen vertiefen',time:'1h'},
       {id:'mp120205',type:'rep',badge:'REP +',text:'Stoff vertiefen',time:'2h'},
       {id:'mp120206',type:'pr',badge:'HS26 PR F12 korr',text:'F12 korr + Gesetz',time:'1h'},
+      {id:'mpk0201',type:'oeff',badge:'FS26 Öff F1 korr',text:'FS26 Öff F1 korr + Gesetz',time:'30min'},
+      {id:'mpk0202',type:'oeff',badge:'FS26 Öff F2 korr',text:'FS26 Öff F2 korr + Gesetz',time:'30min'},
+      {id:'mpk0206',type:'oeff',badge:'FS26 Öff F6 korr',text:'FS26 Öff F6 korr + Gesetz',time:'30min'},
+      {id:'mpk0207',type:'oeff',badge:'FS26 Öff F7 korr',text:'FS26 Öff F7 korr + Gesetz',time:'30min'},
+      {id:'mpk0211',type:'oeff',badge:'FS26 Öff F11 korr',text:'FS26 Öff F11 korr + Gesetz',time:'30min'},
+      {id:'mpk0212',type:'oeff',badge:'FS26 Öff F12 korr',text:'FS26 Öff F12 korr + Gesetz',time:'30min'},
       {id:'mp120204',type:'fixed',badge:'🔒',text:'abend belegt',locked:true}]},
     {date:'2026-12-03',label:'Do 3.12',tasks:[
-      {id:'mp120301a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true}]},
+      {id:'mp120301a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true},
+      {id:'mpk0301',type:'pr',badge:'HS26 PR F7 korr',text:'PR F7 HS26 korr + Gesetz (fehlte)',time:'1h nm'},
+      {id:'mpk0302',type:'pr',badge:'HS26 PR F3 S3',text:'PR F3 HS26 Nachkontrolle (Schritt 3)',time:'40min nm'},
+      {id:'mpk0303',type:'oeff',badge:'HS26 Öff F4 S3',text:'Öff HS26 F4 Nachkontrolle (Schritt 3)',time:'30min nm'},
+      {id:'mpk0304',type:'oeff',badge:'HS26 Öff F8 korr',text:'Öff HS26 F8 korr + Gesetz (fehlte)',time:'40min nm'}]},
     {date:'2026-12-04',label:'Fr 4.12',tasks:[
-      {id:'mp120402',type:'rep',badge:'REP',text:'Schwachstellen aus Altprüfungen',time:'2h'}]},
+      {id:'mp120402',type:'rep',badge:'REP',text:'Schwachstellen aus Altprüfungen',time:'2h'},
+      {id:'mpk0406',type:'pr',badge:'FS26 PR F6 S3+4',text:'FS26 F6 Schritte 3+4',time:'1h'},
+      {id:'mpk0407',type:'pr',badge:'FS26 PR F7 S3+4',text:'FS26 F7 Schritte 3+4',time:'1h'},
+      {id:'mpk0408',type:'pr',badge:'FS26 PR F8 S3+4',text:'FS26 F8 Schritte 3+4',time:'1h'},
+      {id:'mpk0409',type:'pr',badge:'FS26 PR F9 S3+4',text:'FS26 F9 Schritte 3+4',time:'1h'},
+      {id:'mpk0410',type:'pr',badge:'FS26 PR F10 S3+4',text:'FS26 F10 Schritte 3+4',time:'1h'},
+      {id:'mpk0411',type:'pr',badge:'FS26 PR F11 S3+4',text:'FS26 F11 Schritte 3+4',time:'1h'}]},
     {date:'2026-12-05',label:'Sa 5.12',tasks:[
       {id:'mp120501',type:'exam',badge:'FS07 PR',text:'FS 07 Pr: Durchlauf + korr — kompakt',time:'3h vm'},
-      {id:'mp120502',type:'exam',badge:'FS07 Öff',text:'FS 07 Öff: Durchlauf + korr — kompakt',time:'3h nm'}]},
+      {id:'mp120502',type:'exam',badge:'FS07 Öff',text:'FS 07 Öff: Durchlauf + korr — kompakt',time:'3h nm'},
+      {id:'mpk0512',type:'pr',badge:'FS26 PR F12 S3+4',text:'FS26 F12 Schritte 3+4',time:'1h'},
+      {id:'mpk0513',type:'pr',badge:'FS26 PR F13 S3+4',text:'FS26 F13 Schritte 3+4',time:'1h'},
+      {id:'mpk0514',type:'pr',badge:'FS26 PR F14 S3+4',text:'FS26 F14 Schritte 3+4',time:'1h'}]},
     {date:'2026-12-06',label:'So 6.12',tasks:[
       {id:'mp120601',type:'exam',badge:'HS08 Öff',text:'HS 08 Öff: Durchlauf + korr — kompakt',time:'3h vm'},
       {id:'mp120602',type:'exam',badge:'FS09 Öff',text:'FS 09 Öff: Durchlauf + korr — kompakt',time:'3h nm'},
@@ -8229,12 +8248,16 @@ const MP_WEEKS = {
       {id:'mp120605',type:'exam',badge:'FS17 Öff',text:'FS 17 Öff: Durchlauf + korr — kompakt',time:'2h nm'}]},
     {date:'2026-12-07',label:'Mo 7.12',tasks:[
       {id:'mp120701a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true},
-      {id:'mp120701',type:'oeff',badge:'HS26 Öff F11 lösen',text:'Öff HS26 F11 lösen (vm vor Arbeit)',time:'1h vm'}]}
+      {id:'mp120701',type:'oeff',badge:'HS26 Öff F11 lösen',text:'Öff HS26 F11 lösen (vm vor Arbeit)',time:'1h vm'},
+      {id:'mpk0701',type:'oeff',badge:'HS26 Öff F11 class',text:'Öff HS26 F11 · Mo class (Schritt 3)',time:'1.5h nm'}]}
   ]},
   kw50:{label:'KW50',title:'7.–13. Dez',note:'PR F13 HS26 · FS14–HS17 PR + Öff kompakt',days:[
     {date:'2026-12-08',label:'Di 8.12',tasks:[
       {id:'mp120803',type:'pr',badge:'HS26 PR F13 lösen',text:'PR F13 HS26 lösen (Vorbereitung für Mi class)',time:'3h vm'},
-      {id:'mp120901',type:'oeff',badge:'HS26 Öff F11 korr',text:'Öff HS26 F11 korr + Gesetz',time:'2h'}]},
+      {id:'mp120901',type:'oeff',badge:'HS26 Öff F11 korr',text:'Öff HS26 F11 korr + Gesetz',time:'2h'},
+      {id:'mpk0803',type:'oeff',badge:'FS26 Öff F3 S3+4',text:'FS26 Öff F3 Schritte 3+4',time:'1h'},
+      {id:'mpk0804',type:'oeff',badge:'FS26 Öff F4 S3+4',text:'FS26 Öff F4 Schritte 3+4',time:'1h'},
+      {id:'mpk0805',type:'oeff',badge:'FS26 Öff F5 S3+4',text:'FS26 Öff F5 Schritte 3+4',time:'1h'}]},
     {date:'2026-12-09',label:'Mi 9.12',tasks:[
       {id:'mp120902',type:'pr',badge:'HS26 PR F13 class',text:'PR F13 HS26 · Mi class',time:'2h vm'},
       {id:'mp120903',type:'rep',badge:'REP',text:'Schwachstellen aus Altprüfungen',time:'4h'},
@@ -8245,6 +8268,7 @@ const MP_WEEKS = {
       {id:'mp121001a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true}]},
     {date:'2026-12-11',label:'Fr 11.12',tasks:[
       {id:'mp121102',type:'rep',badge:'REP',text:'Schwachstellen aus Altprüfungen',time:'2h'},
+      {id:'mpk1110',type:'oeff',badge:'FS26 Öff F10 S3+4',text:'FS26 Öff F10 Schritte 3+4',time:'1h'},
       {id:'mp121103',type:'exam',badge:'HS09 Öff',text:'HS 09 Öff: Durchlauf + Skizze — kompakt (keine Lö)',time:'1h nm'},
       {id:'mp121104',type:'exam',badge:'FS13 Öff',text:'FS 13 Öff: Durchlauf + Skizze — kompakt (keine Lö)',time:'1h nm'},
       {id:'mp121105',type:'exam',badge:'HS13 Öff',text:'HS 13 Öff: Durchlauf + Skizze — kompakt (keine Lö)',time:'1h nm'},
@@ -8260,14 +8284,16 @@ const MP_WEEKS = {
       {id:'mp121305',type:'exam',badge:'HS17 Öff',text:'HS 17 Öff: Durchlauf + korr — kompakt',time:'2h nm'}]},
     {date:'2026-12-14',label:'Mo 14.12',tasks:[
       {id:'mp121401a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true},
-      {id:'mp121401',type:'oeff',badge:'HS26 Öff F12 lösen',text:'Öff HS26 F12 lösen (vm vor Arbeit)',time:'1h vm'}]}
+      {id:'mp121401',type:'oeff',badge:'HS26 Öff F12 lösen',text:'Öff HS26 F12 lösen (vm vor Arbeit)',time:'1h vm'},
+      {id:'mpk1401',type:'oeff',badge:'HS26 Öff F12 class',text:'Öff HS26 F12 · Mo class (Schritt 3)',time:'1.5h nm'}]}
   ]},
   kw51:{label:'KW51',title:'14.–20. Dez',note:'17.12 = letzter class-Tag ✓ · FS18+HS18+FS19+HS19 kompakt · FS20+HS20+FS21 voll',days:[
     {date:'2026-12-15',label:'Di 15.12',tasks:[
       {id:'mp121503',type:'pr',badge:'HS26 PR F14 lösen',text:'PR F14 HS26 lösen (letzte Vorbereitung für Mi class)',time:'3h vm'},
       {id:'mp121601a',type:'oeff',badge:'HS26 Öff F12 korr',text:'Öff HS26 F12 korr (Nachbereitung Mo class)',time:'1.5h'},
       {id:'mp121601b',type:'oeff',badge:'HS26 Öff F13 lösen',text:'Öff HS26 F13 lösen',time:'1.5h'},
-      {id:'mp121606',type:'oeff',badge:'HS26 Öff F13 korr',text:'Öff HS26 F13 korr · ALLE ÜBUNGEN ✓',time:'2h'}]},
+      {id:'mpk1501',type:'oeff',badge:'HS26 Öff F13 S3',text:'Öff HS26 F13 Nachkontrolle (Schritt 3)',time:'30min'},
+      {id:'mp121606',type:'oeff',badge:'HS26 Öff F13 korr',text:'Öff HS26 F13 korr + Gesetz',time:'2h'}]},
     {date:'2026-12-16',label:'Mi 16.12',tasks:[
       {id:'mp121602',type:'pr',badge:'HS26 PR F14 class',text:'PR F14 HS26 · LETZTE Mi class — letzte Übung ✓',time:'2h vm'},
       {id:'mp121603',type:'rep',badge:'REP',text:'Schwachstellen / Stoff',time:'3h'},
@@ -8277,7 +8303,9 @@ const MP_WEEKS = {
       {id:'mp121701a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true}]},
     {date:'2026-12-18',label:'Fr 18.12',tasks:[
       {id:'mp121801',type:'exam',badge:'HS11 Öff',text:'HS 11 Öff: Durchlauf + korr — kompakt',time:'3h vm'},
-      {id:'mp121802',type:'rep',badge:'REP',text:'Lücken schliessen',time:'2h'}]},
+      {id:'mp121802',type:'rep',badge:'REP',text:'Lücken schliessen',time:'2h'},
+      {id:'mpk1801',type:'oeff',badge:'HS26 Öff F14 lösen',text:'Öff HS26 F14 Anwaltsprüfung lösen (Schritte 1+2)',time:'2h'},
+      {id:'mpk1802',type:'oeff',badge:'HS26 Öff F14 S3+4',text:'Öff HS26 F14 Nachkontrolle + korr + Gesetz',time:'1.5h'}]},
     {date:'2026-12-19',label:'Sa 19.12',tasks:[
       {id:'mp121901',type:'exam',badge:'FS18 PR',text:'FS 18 Pr: Durchlauf + korr — kompakt',time:'3h vm'},
       {id:'mp121901b',type:'exam',badge:'FS18 Öff',text:'FS 18 Öff: Durchlauf + korr — kompakt',time:'2h'},
@@ -8622,12 +8650,15 @@ function mpFindLinked(chipId){
     const key = group+'_'+sem;
     const list = S.exercises[key]||[];
     // Try to find by text containing F<n> or Fall <n>
-    let idx = list.findIndex(ex => {
+    let idx = list.findIndex(ex => { const m=(ex.text||'').match(/^\s*F(?:ALL)?\s*(\d+)/i); return m && parseInt(m[1])===fallNum; });
+    if(idx<0) idx = list.findIndex(ex => {
       const t = (ex.text||'').toUpperCase();
       return t.includes('F'+fallNum+' ') || t.includes('F '+fallNum) || t.includes('FALL '+fallNum) || t.endsWith('F'+fallNum) || t==='F'+fallNum;
     });
-    // Fallback: by position (F1=index 0, F8=index 7, etc.)
-    if(idx<0 && fallNum<=list.length) idx=fallNum-1;
+    // Fallback: by position (F1=index 0, F8=index 7, etc.) – nur wenn die Liste
+    // keine Fallnummern im Text hat (sonst würde z.B. «F9» fälschlich «Fall 11» treffen)
+    const numbered = list.some(ex => /^\s*F(?:ALL)?\s*\d+/i.test(ex.text||''));
+    if(idx<0 && !numbered && fallNum<=list.length) idx=fallNum-1;
     if(idx<0 || idx>=list.length) return null;
     return {type:'ex', key, idx};
   } else {
@@ -8758,6 +8789,20 @@ function mpSyncFromTraining(key, idx, isDone){
   for(const t of (S.mpExtraTasks||[])) checkChip(t);
 
   if(changed) mpSave(s);
+}
+
+function mpReconcileFromTraining(){
+  try{
+    const s=mpState(); let changed=false; const today=ds(new Date());
+    const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks)), ...(S.mpExtraTasks||[])];
+    for(const t of all){
+      if(s.done[t.id]) continue;
+      const l=mpFindLinked(t.id); if(!l||l.type!=='ex') continue;
+      const ex=(S.exercises[l.key]||[])[l.idx]; if(!ex||!ex.steps) continue;
+      if(mpChipSteps(t.id).every(i=>ex.steps[i])){ s.done[t.id]=true; s.doneAt[t.id]=s.doneAt[t.id]||today; changed=true; }
+    }
+    if(changed) mpSave(s);
+  }catch(e){}
 }
 
 function mpToggleDone(id){
@@ -8949,6 +8994,7 @@ function renderMpKlausurenTable(){
 }
 
 function renderMasterplan(){
+  mpReconcileFromTraining();
   // auto-set phase on first render
   if(!window._mpPhaseInit){window._mpPhaseInit=true;mpPhase=mpAutoPhase();}
   const s=mpState();
@@ -9148,13 +9194,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.37
+//  DONNA JURA — GIST SYNC  v4.38
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.37';
+const DJ_VERSION = '4.38';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
