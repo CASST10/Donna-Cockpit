@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.35</title>
+<title>⚖️ Donna Jura v4.36</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -4988,7 +4988,7 @@ function renderOldExamList(group) {
   const semesters = [...S.oldExamSemesters].sort((a,b) => semesterSortKey(b) - semesterSortKey(a));
   const allList = semesters.flatMap(sem => S.oldExams[group+'_'+sem]||[]);
   // Nur echte Prüfungen zählen (isExam !== false); vor-2017 dim-Einträge nur wenn Toggle an
-  const showOldForCount = window['oe_showOld_'+group] === true;
+  const showOldForCount = window['oe_showOld_'+group] !== false; // alte (vor 2017) standardmässig sichtbar
   const examList = allList.filter(e => e.isExam !== false && (showOldForCount || !e.dim));
   const allDone = examList.filter(e=>e.steps&&e.steps.length>=4&&e.steps.every(Boolean)).length;
   const allTotal = examList.length;
@@ -5019,7 +5019,7 @@ function renderOldExamList(group) {
       >${done?'✓':String(si+1)}</button>`;
 
     // Alle Prüfungen flach — Semester als kleine Badge beim Namen
-    const showOld = window['oe_showOld_'+group] === true;
+    const showOld = window['oe_showOld_'+group] !== false; // alte (vor 2017) standardmässig sichtbar
     const allRows = semesters.flatMap(sem => {
       const key = group+'_'+sem;
       const list = S.oldExams[key]||[];
@@ -5102,7 +5102,7 @@ function renderOldExamList(group) {
 
   } else {
     // ═══ DETAIL-MODUS: Tabellen-Ansicht wie Übungen ═══
-    const showOldDet = window['oe_showOld_'+group] === true;
+    const showOldDet = window['oe_showOld_'+group] !== false; // alte (vor 2017) standardmässig sichtbar
     const tableRows = semesters.flatMap((sem) => {
       const key = group+'_'+sem;
       const list = S.oldExams[key]||[];
@@ -8250,7 +8250,11 @@ const MP_WEEKS = {
       {id:'mp121001a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true}]},
     {date:'2026-12-11',label:'Fr 11.12',tasks:[
       {id:'mp121101',type:'exam',badge:'FS09 PR',text:'FS 09 Pr: Durchlauf + korr — kompakt',time:'3h vm'},
-      {id:'mp121102',type:'rep',badge:'REP',text:'Schwachstellen aus Altprüfungen',time:'2h'}]},
+      {id:'mp121102',type:'rep',badge:'REP',text:'Schwachstellen aus Altprüfungen',time:'2h'},
+      {id:'mp121103',type:'exam',badge:'HS09 Öff',text:'HS 09 Öff: Durchlauf + Skizze — kompakt (keine Lö)',time:'1h nm'},
+      {id:'mp121104',type:'exam',badge:'FS13 Öff',text:'FS 13 Öff: Durchlauf + Skizze — kompakt (keine Lö)',time:'1h nm'},
+      {id:'mp121105',type:'exam',badge:'HS13 Öff',text:'HS 13 Öff: Durchlauf + Skizze — kompakt (keine Lö)',time:'1h nm'},
+      {id:'mp121106',type:'exam',badge:'FS15 Öff',text:'FS 15 Öff: Durchlauf + Skizze — kompakt (keine Lö)',time:'1h nm'}]},
     {date:'2026-12-12',label:'Sa 12.12',tasks:[
       {id:'mp121201',type:'exam',badge:'FS14 PR',text:'FS 14 Pr: Durchlauf + korr — kompakt',time:'3h vm'},
       {id:'mp121202',type:'exam',badge:'HS14 PR',text:'HS 14 Pr: Durchlauf + korr — kompakt',time:'3h nm'},
@@ -9158,13 +9162,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.35
+//  DONNA JURA — GIST SYNC  v4.36
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.35';
+const DJ_VERSION = '4.36';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
