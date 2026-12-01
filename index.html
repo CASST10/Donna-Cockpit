@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.43</title>
+<title>⚖️ Donna Jura v4.44</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9016,6 +9016,17 @@ function mpApplyExamExclusions(){
 }
 
 try{ mpApplyExamExclusions(); }catch(e){}
+// Einmalig: früher im Masterplan separat abgehakte Prüfungsschritte in die Prüfungsansicht übernehmen
+try{ if(!S._mpExamProgMigrated){
+  Object.entries(S.mpExamProgress||{}).forEach(([id,st])=>{
+    if(!Array.isArray(st)||!st.some(Boolean)) return;
+    const lk=_mpLinkedExam(id); if(!lk) return;
+    lk.ex.steps=lk.ex.steps||[false,false,false,false]; while(lk.ex.steps.length<4) lk.ex.steps.push(false);
+    st.forEach((v,i)=>{ if(v&&i<4) lk.ex.steps[i]=true; });
+    lk.ex.done=lk.ex.steps.every(Boolean);
+  });
+  S._mpExamProgMigrated=true; save();
+} }catch(e){}
 
 function mpReconcileFromTraining(){
   try{
@@ -9036,7 +9047,9 @@ function mpReconcileFromTraining(){
 
 function mpToggleDone(id){
   const s=mpState();
-  s.done[id]=!s.done[id];
+  // Verknüpfte Prüfung: Ausgangslage ist der angezeigte Stand (Schritte der Prüfungsansicht)
+  if(_mpLinkedExam(id)) s.done[id]=!getMpExamSteps(id).every(Boolean);
+  else s.done[id]=!s.done[id];
   if(s.done[id]) s.doneAt[id]=ds(new Date()); else delete s.doneAt[id];
   mpSave(s);
   const _rx=(S.mpExtraTasks||[]).find(t=>t.id===id&&t.repRef);
@@ -9118,14 +9131,24 @@ function mpTypeBg(type){
   return 'rgba(139,148,158,.12)';
 }
 
+// Prüfungs-Einträge im Masterplan zeigen die Schritte der verknüpften Altprüfung
+// (Prüfungsansicht) – nur unverknüpfte Einträge haben eigene Schritte
+function _mpLinkedExam(id){
+  const l=mpFindLinked(id); if(!l||l.type!=='oe') return null;
+  const ex=(S.oldExams[l.key]||[])[l.idx]; return ex?{l,ex}:null;
+}
 function toggleMpExamStep(id, si, val, event){
   if(event) event.stopPropagation();
+  const lk=_mpLinkedExam(id);
+  if(lk){ setOeStep(lk.l.key, lk.l.idx, si, val); return; }
   if(!S.mpExamProgress) S.mpExamProgress={};
   if(!S.mpExamProgress[id]) S.mpExamProgress[id]=[false,false,false,false];
   S.mpExamProgress[id][si]=val;
   save(); renderAll();
 }
 function getMpExamSteps(id){
+  const lk=_mpLinkedExam(id);
+  if(lk){ const st=(lk.ex.steps||[]).slice(0,4).map(Boolean); while(st.length<4) st.push(false); return st; }
   if(!S.mpExamProgress||!S.mpExamProgress[id]) return [false,false,false,false];
   return S.mpExamProgress[id];
 }
@@ -9426,13 +9449,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.43
+//  DONNA JURA — GIST SYNC  v4.44
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.43';
+const DJ_VERSION = '4.44';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
