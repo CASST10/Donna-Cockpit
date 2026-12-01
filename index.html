@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.39</title>
+<title>⚖️ Donna Jura v4.40</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -2880,7 +2880,6 @@ function loadState() {
     const mkD = (t,isExam=true) => ({...mk(t,isExam), dim:true});
     const oeffExams = {
       // ── vor 2017: weniger relevant ──
-      'oeff_FS07': [mkD('Fs 07 inkl Grobes Lösungsraster (Prüfung + Lö)')],
       'oeff_FS09': [mkD('FS 09 PK + Lö (Probeklausur + Lö)')],
       'oeff_FS13': [mkD('FS 13 (Sachverhalt, keine Lö)')],
       'oeff_FS15': [mkD('FS 15 SV (Sachverhalt, keine Lö)')],
@@ -2929,6 +2928,17 @@ function loadState() {
     });
     S._examsPrepopulated = true;
     S._examsIsExamMigrated = true;
+  }
+  // Migration: «FS07 Öff» ist in Wahrheit die PR-Prüfung FS07 → aus Öff entfernen, Fortschritt zu PR übernehmen
+  if(!S._fs07OeffFix){
+    const oe=(S.oldExams||{})['oeff_FS07'];
+    if(oe&&oe.length){
+      const pr=(S.oldExams['pr_FS07']=S.oldExams['pr_FS07']||[]);
+      const tgt=pr.find(e=>e.isExam!==false);
+      oe.forEach(e=>{ if(tgt&&e.steps){ tgt.steps=(tgt.steps||[]).map((v,i)=>v||!!e.steps[i]); if(e.sessions) tgt.sessions=(tgt.sessions||[]).concat(e.sessions); } });
+      delete S.oldExams['oeff_FS07'];
+    }
+    S._fs07OeffFix=true;
   }
   applyKwOverrides();
   // Clear stale PT state from previous day
@@ -5050,7 +5060,7 @@ function renderOldExamList(group) {
           <td style="padding:4px 8px;text-align:center">
             <div style="display:flex;gap:3px;justify-content:center">
               ${!isLoesungOnly?`<button onclick="startPomoForExam('${key}',${i})" title="Pomodoro" style="font-size:9px;padding:1px 3px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>`:''}
-              <button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.2);cursor:pointer;padding:0 2px" onmouseover="this.style.color='rgba(255,80,80,.7)'" onmouseout="this.style.color='rgba(255,80,80,.2)'">✕</button>
+              ${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 2px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
             </div>
           </td>
         </tr>`;
@@ -5071,6 +5081,7 @@ function renderOldExamList(group) {
         <button onclick="window['oe_addSem_${group}']=!${addSemOpen};renderAll()" style="font-size:10px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:2px 8px;cursor:pointer;color:var(--text2)">+ Semester</button>
         <button onclick="window['oe_overview_${group}']=false;renderAll()" style="font-size:10px;padding:2px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text2)">⋮ Details</button>
         ${group==='oeff'?`<button onclick="window['oe_showOld_${group}']=!${showOld};renderAll()" style="font-size:10px;padding:2px 8px;background:${showOld?'rgba(255,200,0,.1)':'var(--bg2)'};border:1px solid ${showOld?'rgba(255,200,0,.3)':'var(--border)'};border-radius:4px;cursor:pointer;color:${showOld?'#e3b341':'var(--text2)'}" title="Prüfungen vor 2017 (weniger relevant)">⚠ ${showOld?'Alte ausblenden':'Alte anzeigen'}</button>`:''}
+        ${oeDeletedFor(group).length?`<button onclick="oeRestoreMenu('${group}')" title="Gelöschte Prüfungen wiederherstellen" style="font-size:10px;padding:2px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text2)">↩ Gelöschte (${oeDeletedFor(group).length})</button>`:''}
       </div>
       ${addSemOpen?`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;display:flex;gap:6px;align-items:center">
         <input id="oe-sem-input-${group}" placeholder="z.B. HS27 oder FS27" style="flex:1;font-size:12px" onkeydown="if(event.key==='Enter'){addOldExamSemester('${group}');window['oe_addSem_${group}']=false;}">
@@ -5160,7 +5171,7 @@ function renderOldExamList(group) {
               ${ex.sessions&&ex.sessions.length>0?`<span style="font-size:9px;color:var(--accent2)">⏱${ex.sessions.reduce((a,s)=>a+s.mins,0)}m</span>`:''}
               ${!isLoesungOnly?`<button onclick="startPomoForExam('${key}',${i})" title="Pomodoro" style="font-size:9px;padding:1px 3px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>`:''}
               <button onclick="event.stopPropagation();window['oe_edit_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('oe-edit-inp-${key}-${i}');if(el){el.focus();el.select();}},30)" title="Umbenennen" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:10px;opacity:.35;padding:0 1px" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.35'">✎</button>
-              <button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.2);cursor:pointer;padding:0 1px" onmouseover="this.style.color='rgba(255,80,80,.7)'" onmouseout="this.style.color='rgba(255,80,80,.2)'">✕</button>
+              ${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 1px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
             </div>
           </td>
         </tr>`;
@@ -5183,6 +5194,7 @@ function renderOldExamList(group) {
         <button onclick="window['oe_addSem_${group}']=!${addSemOpen};renderAll()" style="font-size:10px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:2px 8px;cursor:pointer;color:var(--text2)">+ Semester</button>
         <button onclick="window['oe_overview_${group}']=true;renderAll()" style="font-size:10px;padding:2px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text2)">≡ Übersicht</button>
         ${group==='oeff'?`<button onclick="window['oe_showOld_${group}']=!${showOldDet};renderAll()" style="font-size:10px;padding:2px 8px;background:${showOldDet?'rgba(255,200,0,.1)':'var(--bg2)'};border:1px solid ${showOldDet?'rgba(255,200,0,.3)':'var(--border)'};border-radius:4px;cursor:pointer;color:${showOldDet?'#e3b341':'var(--text2)'}" title="Prüfungen vor 2017 (weniger relevant)">⚠ ${showOldDet?'Alte ausblenden':'Alte anzeigen'}</button>`:''}
+        ${oeDeletedFor(group).length?`<button onclick="oeRestoreMenu('${group}')" title="Gelöschte Prüfungen wiederherstellen" style="font-size:10px;padding:2px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text2)">↩ Gelöschte (${oeDeletedFor(group).length})</button>`:''}
       </div>
       ${addSemOpen?`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:7px 12px;display:flex;gap:6px;align-items:center">
         <input id="oe-sem-input-${group}" placeholder="z.B. HS27 oder FS27" style="flex:1;font-size:12px" onkeydown="if(event.key==='Enter'){addOldExamSemester('${group}');window['oe_addSem_${group}']=false;}">
@@ -8233,7 +8245,6 @@ const MP_WEEKS = {
       {id:'mpk0411',type:'pr',badge:'FS26 PR F11 S3+4',text:'FS26 F11 Schritte 3+4',time:'1h'}]},
     {date:'2026-12-05',label:'Sa 5.12',tasks:[
       {id:'mp120501',type:'exam',badge:'FS07 PR',text:'FS 07 Pr: Durchlauf + korr — kompakt',time:'3h vm'},
-      {id:'mp120502',type:'exam',badge:'FS07 Öff',text:'FS 07 Öff: Durchlauf + korr — kompakt',time:'3h nm'},
       {id:'mpk0512',type:'pr',badge:'FS26 PR F12 S3+4',text:'FS26 F12 Schritte 3+4',time:'1h'},
       {id:'mpk0513',type:'pr',badge:'FS26 PR F13 S3+4',text:'FS26 F13 Schritte 3+4',time:'1h'},
       {id:'mpk0514',type:'pr',badge:'FS26 PR F14 S3+4',text:'FS26 F14 Schritte 3+4',time:'1h'}]},
@@ -8789,6 +8800,60 @@ function mpSyncFromTraining(key, idx, isDone){
   if(changed) mpSave(s);
 }
 
+// ── Altprüfungen löschen (nicht aussagekräftig) ──
+// S.oeDeleted[key] = gelöschte Einträge (für Wiederherstellen); Masterplan blendet diese Prüfungen aus
+function oeDeletedFor(group){ return Object.keys(S.oeDeleted||{}).filter(k=>k.startsWith(group+'_')); }
+function oeDeleteExam(key,i){
+  const list=S.oldExams[key]||[]; const ex=list[i]; if(!ex) return;
+  const sem=key.split('_').slice(1).join('_');
+  const others=list.filter((e,j)=>j!==i&&e.isExam!==false);
+  const msg=`«${ex.text}» löschen?\n\nDie Prüfung ist dann nicht mehr in der Übersicht und nicht mehr im Masterplan`
+    +(others.length?'.':` (inkl. Lösungsdateien von ${sem}).`)+`\n\nÜber «↩ Gelöschte» kannst du sie wiederherstellen.`;
+  if(!confirm(msg)) return;
+  S.oeDeleted=S.oeDeleted||{};
+  if(others.length){
+    // Semester hat noch weitere Prüfungen → nur diesen Eintrag entfernen
+    S.oeDeleted[key+'#'+Date.now()]={key, items:[ex]};
+    list.splice(i,1);
+  } else {
+    S.oeDeleted[key]={key, items:list.slice()};
+    delete S.oldExams[key];
+  }
+  save(); mpApplyExamExclusions(); renderAll();
+}
+function oeRestoreMenu(group){
+  const keys=oeDeletedFor(group); if(!keys.length) return;
+  const lines=keys.map((k,n)=>`${n+1}: ${(S.oeDeleted[k].items||[]).filter(e=>e.isExam!==false).map(e=>e.text).join(', ')||k}`);
+  const ans=prompt('Welche Prüfung wiederherstellen? Nummer eingeben (oder «alle»):\n\n'+lines.join('\n'));
+  if(ans===null) return;
+  const pick = ans.trim().toLowerCase()==='alle' ? keys : [keys[parseInt(ans)-1]].filter(Boolean);
+  pick.forEach(k=>{ const d=S.oeDeleted[k]; if(!d) return;
+    S.oldExams[d.key]=(S.oldExams[d.key]||[]).concat(d.items||[]);
+    const sem=d.key.split('_').slice(1).join('_');
+    S.oldExamSemesters=S.oldExamSemesters||[]; if(!S.oldExamSemesters.includes(sem)) S.oldExamSemesters.push(sem);
+    delete S.oeDeleted[k]; });
+  save(); mpApplyExamExclusions(); renderAll();
+}
+// Masterplan: Prüfungs-Aufgaben gelöschter Altprüfungen ausblenden
+const MP_WEEKS_ORIG = JSON.parse(JSON.stringify(MP_WEEKS));
+function mpApplyExamExclusions(){
+  const del=S.oeDeleted||{};
+  const excluded=new Set(Object.values(del).filter(d=>d&&d.key&&!(S.oldExams[d.key]||[]).some(e=>e.isExam!==false)).map(d=>d.key));
+  const hidden=t=>{
+    if(t.type!=='exam'&&t.type!=='probe') return false;
+    const b=(((S.mpRenames||{})[t.id]||{}).badge||t.badge||'').toUpperCase();
+    if(/\bF\d{1,2}\b/.test(b)) return false;
+    const m=b.match(/(FS|HS)\s?(\d{2})/); if(!m) return false;
+    const g=/\bPR\b/.test(b)?'pr':b.includes('ÖFF')?'oeff':null; if(!g) return false;
+    return excluded.has(g+'_'+m[1]+m[2]);
+  };
+  Object.entries(MP_WEEKS_ORIG).forEach(([wk,w])=>w.days.forEach((d,di)=>{ MP_WEEKS[wk].days[di].tasks=d.tasks.filter(t=>!hidden(t)); }));
+  S.mpExtraTasks=S.mpExtraTasks||[];
+  window._mpHiddenExtra=new Set(S.mpExtraTasks.filter(hidden).map(t=>t.id));
+}
+
+try{ mpApplyExamExclusions(); }catch(e){}
+
 function mpReconcileFromTraining(){
   try{
     const s=mpState(); let changed=false; const today=ds(new Date());
@@ -8992,6 +9057,7 @@ function renderMpKlausurenTable(){
 }
 
 function renderMasterplan(){
+  mpApplyExamExclusions();
   mpReconcileFromTraining();
   // auto-set phase on first render
   if(!window._mpPhaseInit){window._mpPhaseInit=true;mpPhase=mpAutoPhase();}
@@ -9192,13 +9258,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.39
+//  DONNA JURA — GIST SYNC  v4.40
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.39';
+const DJ_VERSION = '4.40';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
