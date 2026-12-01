@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.41</title>
+<title>⚖️ Donna Jura v4.42</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -3959,6 +3959,7 @@ function toggleDone(id, pathStr) {
   const node = findNodeById(id, S.todos);
   if(!node) return;
   node.done = !node.done;
+  if(node.repRef) repSetDone(node.repRef, node.done);
   if(node.done) {
     node.completedDate = ds(new Date());
     if(!pathStr) { confetti(); maybeVariableReward(); showXP('+XP ✓'); updateStreak(); }
@@ -6588,8 +6589,33 @@ function renderTrainingRep() {
       const prioRank = p => p==='hoch'?0:p==='mittel'?1:2;
       const prioColor = p => p==='hoch'?'var(--danger)':p==='mittel'?'var(--warn)':'var(--accent2)';
       const prioLabel = p => p==='hoch'?'🔴 Hoch':p==='mittel'?'🟡 Mittel':'🟢 Niedrig';
+      repEnsureIds();
+      const linkChips = ref => {
+        const td=(S.todos||[]).filter(x=>x.repRef&&repRefEq(x.repRef,ref));
+        const mp=(S.mpExtraTasks||[]).filter(x=>x.repRef&&repRefEq(x.repRef,ref));
+        return td.map(x=>`<span title="In der Heute-Ansicht" style="font-size:9px;padding:0 5px;border-radius:3px;background:rgba(63,185,80,.12);color:var(--accent2)">✓ geplant: ${x.horizon==='today'?'Heute':x.horizon==='week'?'Woche':'Später'}${x.done?' ✔':''}</span>`).join('')
+          + mp.map(x=>{const d=mpState().moves[x.id]||x.date;return `<span title="Im Masterplan" style="font-size:9px;padding:0 5px;border-radius:3px;background:rgba(88,166,255,.12);color:var(--accent)">✓ Masterplan ${d.slice(8,10)}.${d.slice(5,7)}.</span>`;}).join('');
+      };
+      const actBtns = (ref,key) => `
+        <button onclick="repAddToToday(${JSON.stringify(ref).replace(/"/g,'&quot;')})" title="Zur Heute-Ansicht hinzufügen" style="font-size:10px;padding:1px 6px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);border-radius:4px;color:var(--accent2);cursor:pointer">📅 Heute</button>
+        <button onclick="window['rep_mp_${key}']=!window['rep_mp_${key}'];renderAll()" title="In den Masterplan einplanen" style="font-size:10px;padding:1px 6px;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.3);border-radius:4px;color:var(--accent);cursor:pointer">🗺 Masterplan</button>
+        ${window['rep_mp_'+key]?`<input type="date" value="${ds(new Date())}" style="font-size:11px;padding:1px 4px;background:var(--bg2);border:1px solid var(--accent);border-radius:4px;color:var(--text)" onchange="window['rep_mp_${key}']=false;repAddToMp(${JSON.stringify(ref).replace(/"/g,'&quot;')},this.value)">`:''}`;
       function renderThema(t,i){
         const subs=t.subs||[];
+        if(window['rep_edit_'+t.id]) return `<div style="padding:9px 11px;background:var(--bg3);border-radius:8px;margin-bottom:6px;border:1px solid var(--accent);display:flex;flex-direction:column;gap:6px">
+          <input id="rep-ed-text-${t.id}" value="${(t.text||'').replace(/"/g,'&quot;')}" style="font-size:13px;padding:5px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text)" onkeydown="if(event.key==='Enter')repSaveEdit('${t.id}');if(event.key==='Escape'){window['rep_edit_${t.id}']=false;renderAll();}">
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <select id="rep-ed-subj-${t.id}" style="font-size:12px;padding:4px 6px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text)">
+              <option value="">— Fach / Unterfach —</option>
+              ${REP_FAECHER.map(f=>`<optgroup label="${f.name}">${f.subs.map(id=>`<option value="${id}" ${t.subjId===id?'selected':''}>${SUBJECTS[id].name}</option>`).join('')}</optgroup>`).join('')}
+            </select>
+            <select id="rep-ed-prio-${t.id}" style="font-size:12px;padding:4px 6px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text)">
+              ${['hoch','mittel','niedrig'].map(p=>`<option value="${p}" ${(t.prio||'mittel')===p?'selected':''}>${prioLabel(p)}</option>`).join('')}
+            </select>
+            <button class="btn btn-sm" style="background:rgba(63,185,80,.15);border:1px solid var(--accent2);color:var(--accent2)" onclick="repSaveEdit('${t.id}')">✓ Speichern</button>
+            <button class="btn btn-sm btn-secondary" onclick="window['rep_edit_${t.id}']=false;renderAll()">Abbrechen</button>
+          </div>
+        </div>`;
         const subDone=subs.filter(x=>x.done).length;
         const open=window['rep_subOpen_'+i];
         return `<div style="padding:9px 11px;background:var(--bg3);border-radius:8px;margin-bottom:6px;border-left:3px solid ${prioColor(t.prio||'mittel')};${t.done?'opacity:.55':''}">
@@ -6603,14 +6629,21 @@ function renderTrainingRep() {
                 ${t.quelle?`<span style="font-size:10px;color:var(--text2)">aus: ${t.quelle}</span>`:''}
                 ${t.done&&t.doneDate?`<span style="font-size:10px;color:var(--accent2)">✓ ${t.doneDate}</span>`:''}
                 <button onclick="window['rep_subOpen_${i}']=!${!!open};renderAll();setTimeout(()=>{const el=document.getElementById('rep-sub-inp-${i}');if(el)el.focus();},40)" style="font-size:10px;padding:1px 7px;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.3);border-radius:4px;color:var(--accent);cursor:pointer">+ Unterthema</button>
+                ${actBtns({t:t.id},t.id)}
+                ${linkChips({t:t.id})}
               </div>
             </div>
+            <button onclick="window['rep_edit_${t.id}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('rep-ed-text-${t.id}');if(el){el.focus();el.select();}},40)" style="background:none;border:none;cursor:pointer;font-size:13px;color:var(--text2);flex-shrink:0;opacity:.55;padding:0 2px" title="Bearbeiten">✎</button>
             <button onclick="deleteRepThema(${i})" style="background:none;border:none;cursor:pointer;font-size:14px;color:var(--text2);flex-shrink:0;opacity:.5;padding:0 2px" title="Löschen">✕</button>
           </div>
           ${subs.length||open?`<div style="margin:7px 0 0 25px;display:flex;flex-direction:column;gap:3px">
-            ${subs.map((x,j)=>`<div style="display:flex;align-items:center;gap:7px;font-size:12px">
+            ${subs.map((x,j)=>`<div style="display:flex;align-items:center;gap:7px;font-size:12px;flex-wrap:wrap">
               <input type="checkbox" ${x.done?'checked':''} style="width:13px;height:13px;accent-color:var(--accent2);cursor:pointer" onchange="toggleRepSub(${i},${j},this.checked)">
-              <span style="flex:1;${x.done?'text-decoration:line-through;color:var(--text2)':''}">${x.text}</span>
+              ${window['rep_edit_'+x.id]
+                ?`<input id="rep-ed-sub-${x.id}" value="${(x.text||'').replace(/"/g,'&quot;')}" style="flex:1;min-width:140px;font-size:12px;padding:2px 6px;background:var(--bg2);border:1px solid var(--accent);border-radius:5px;color:var(--text)" onkeydown="if(event.key==='Enter')repSaveSubEdit(${i},${j},this.value);if(event.key==='Escape'){window['rep_edit_${x.id}']=false;renderAll();}" onblur="repSaveSubEdit(${i},${j},this.value)">`
+                :`<span style="flex:1;min-width:120px;${x.done?'text-decoration:line-through;color:var(--text2)':''}" ondblclick="window['rep_edit_${x.id}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('rep-ed-sub-${x.id}');if(el){el.focus();el.select();}},40)">${x.text}</span>`}
+              <span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${actBtns({t:t.id,s:x.id},x.id)}${linkChips({t:t.id,s:x.id})}</span>
+              <button onclick="window['rep_edit_${x.id}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('rep-ed-sub-${x.id}');if(el){el.focus();el.select();}},40)" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--text2);opacity:.5;padding:0 2px" title="Bearbeiten">✎</button>
               <button onclick="deleteRepSub(${i},${j})" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--text2);opacity:.45;padding:0 2px" title="Unterthema löschen">✕</button>
             </div>`).join('')}
             ${open?`<input id="rep-sub-inp-${i}" placeholder="Unterthema eingeben, Enter zum Hinzufügen …" style="font-size:12px;padding:4px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:6px;color:var(--text)" onkeydown="if(event.key==='Enter')addRepSub(${i},this.value);if(event.key==='Escape'){window['rep_subOpen_${i}']=false;renderAll();}">`:''}
@@ -6666,15 +6699,75 @@ const REP_FAECHER = [
   {name:'Öffentliches Recht', color:'#a78bfa', subs:['oeff_gesamt',...Object.keys(SUBJECTS).filter(id=>SUBJECTS[id].group==='oeff')]},
   {name:'Übergreifend', color:'#c0a0e0', subs:Object.keys(SUBJECTS).filter(id=>SUBJECTS[id].group==='fehler_global')},
 ];
+const _repNewId = p => p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function repEnsureIds(){
+  let ch=false;
+  (S.repThemen||[]).forEach(t=>{ if(!t.id){t.id=_repNewId('rt');ch=true;} (t.subs||[]).forEach(x=>{ if(!x.id){x.id=_repNewId('rs');ch=true;} }); });
+  if(ch) setTimeout(save,0);
+}
+const repRefEq = (a,b) => a&&b&&a.t===b.t&&(a.s||null)===(b.s||null);
+function repFind(ref){
+  const t=(S.repThemen||[]).find(x=>x.id===ref.t); if(!t) return {};
+  const sub=ref.s?(t.subs||[]).find(x=>x.id===ref.s):null;
+  return {t, sub, label: sub ? `${t.text} › ${sub.text}` : t.text};
+}
+// Erledigt-Status überall gleich setzen: Thema/Unterthema, Heute-Aufgaben, Masterplan
+function repSetDone(ref,val){
+  const {t,sub}=repFind(ref); const today=ds(new Date());
+  const node = ref.s ? sub : t;
+  if(node){ node.done=!!val; if(val) node.doneDate=today; else delete node.doneDate; }
+  (S.todos||[]).forEach(x=>{ if(x.repRef&&repRefEq(x.repRef,ref)){ x.done=!!val; if(val) x.completedDate=today; else delete x.completedDate; } });
+  const ms=mpState(); let ch=false;
+  (S.mpExtraTasks||[]).forEach(x=>{ if(x.repRef&&repRefEq(x.repRef,ref)){ ms.done[x.id]=!!val; if(val) ms.doneAt[x.id]=ms.doneAt[x.id]||today; else delete ms.doneAt[x.id]; ch=true; } });
+  if(ch) mpSave(ms);
+}
+function repAddToToday(ref){
+  const {t,label}=repFind(ref); if(!t) return;
+  if((S.todos||[]).some(x=>x.repRef&&repRefEq(x.repRef,ref)&&!x.done&&x.horizon==='today')){ notify('Steht schon in der Heute-Ansicht'); return; }
+  S.todos.push({ id:Date.now(), text:'🔁 REP: '+label, done:false, focus:false, horizon:'today', est:null, energy:null,
+    due:ds(new Date()), subject:t.subjId||null, subtasks:[], expanded:false, created:ds(new Date()), repRef:{t:ref.t, s:ref.s||null} });
+  save(); renderAll(); notify('📅 Zur Heute-Ansicht hinzugefügt');
+}
+const repBadge = l => '🔁 '+(l.length>32?l.slice(0,31)+'…':l);
+function repAddToMp(ref,date){
+  const {t,label}=repFind(ref); if(!t||!date) return;
+  const sj=t.subjId&&SUBJECTS[t.subjId];
+  S.mpExtraTasks=S.mpExtraTasks||[];
+  S.mpExtraTasks.push({ id:'mpx_'+Date.now(), type:'rep', text:'REP: '+label, badge:repBadge(label), date, repRef:{t:ref.t, s:ref.s||null} });
+  save(); renderAll(); notify(`🗺 Im Masterplan am ${date.slice(8,10)}.${date.slice(5,7)}. eingeplant`);
+}
+function repSaveEdit(id){
+  const t=(S.repThemen||[]).find(x=>x.id===id); if(!t) return;
+  const txt=(document.getElementById('rep-ed-text-'+id)?.value||'').trim();
+  if(txt) t.text=txt;
+  t.subjId=document.getElementById('rep-ed-subj-'+id)?.value||'';
+  t.prio=document.getElementById('rep-ed-prio-'+id)?.value||t.prio||'mittel';
+  repRelabel({t:id});
+  (t.subs||[]).forEach(x=>repRelabel({t:id,s:x.id}));
+  window['rep_edit_'+id]=false; save(); renderAll();
+}
+function repSaveSubEdit(i,j,val){
+  const t=(S.repThemen||[])[i]; const x=(t?.subs||[])[j]; if(!x) return;
+  if(!window['rep_edit_'+x.id]) return;
+  val=(val||'').trim(); if(val) x.text=val;
+  window['rep_edit_'+x.id]=false; repRelabel({t:t.id,s:x.id}); save(); renderAll();
+}
+// Verknüpfte Aufgaben umbenennen, wenn Thema/Unterthema bearbeitet wird
+function repRelabel(ref){
+  const {t,label}=repFind(ref); if(!t) return;
+  const sj=t.subjId&&SUBJECTS[t.subjId];
+  (S.todos||[]).forEach(x=>{ if(x.repRef&&repRefEq(x.repRef,ref)){ x.text='🔁 REP: '+label; x.subject=t.subjId||null; } });
+  (S.mpExtraTasks||[]).forEach(x=>{ if(x.repRef&&repRefEq(x.repRef,ref)){ x.text='REP: '+label; x.badge=repBadge(label); } });
+}
 function addRepSub(i,text){
   text=(text||'').trim(); const t=(S.repThemen||[])[i]; if(!t||!text) return;
-  t.subs=t.subs||[]; t.subs.push({text,done:false});
+  t.subs=t.subs||[]; t.subs.push({id:_repNewId('rs'),text,done:false});
   save(); renderAll();
   setTimeout(()=>{const el=document.getElementById('rep-sub-inp-'+i); if(el) el.focus();},40);
 }
 function toggleRepSub(i,j,val){
-  const x=(S.repThemen?.[i]?.subs||[])[j]; if(!x) return;
-  x.done=val; if(val) x.doneDate=ds(new Date()); else delete x.doneDate;
+  const t=S.repThemen?.[i]; const x=(t?.subs||[])[j]; if(!x) return;
+  repEnsureIds(); repSetDone({t:t.id,s:x.id},val);
   save(); renderAll();
 }
 function deleteRepSub(i,j){
@@ -6689,14 +6782,13 @@ function addRepThema(){
   const text=(input?.value||'').trim();
   if(!text){notify('Bitte Thema eingeben');return;}
   if(!S.repThemen)S.repThemen=[];
-  S.repThemen.push({text,subjId:subjSel?.value||'',prio:prioSel?.value||'mittel',done:false,added:ds(new Date()),quelle:''});
+  S.repThemen.push({id:_repNewId('rt'),text,subjId:subjSel?.value||'',prio:prioSel?.value||'mittel',done:false,added:ds(new Date()),quelle:'',subs:[]});
   input.value='';
   save();renderAll();notify('📌 Thema hinzugefügt!');
 }
 function toggleRepThema(idx,val){
   if(!S.repThemen||!S.repThemen[idx])return;
-  S.repThemen[idx].done=val;
-  if(val)S.repThemen[idx].doneDate=ds(new Date());
+  repEnsureIds(); repSetDone({t:S.repThemen[idx].id},val);
   save();renderAll();if(val)notify('✅ Thema als repetiert markiert!');
 }
 function deleteRepThema(idx){
@@ -8931,6 +9023,8 @@ function mpToggleDone(id){
   s.done[id]=!s.done[id];
   if(s.done[id]) s.doneAt[id]=ds(new Date()); else delete s.doneAt[id];
   mpSave(s);
+  const _rx=(S.mpExtraTasks||[]).find(t=>t.id===id&&t.repRef);
+  if(_rx){ repSetDone(_rx.repRef, s.done[id]); save(); }
   mpSyncToTraining(id, s.done[id]);
   renderAll();
 }
@@ -9316,13 +9410,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.41
+//  DONNA JURA — GIST SYNC  v4.42
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.41';
+const DJ_VERSION = '4.42';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
