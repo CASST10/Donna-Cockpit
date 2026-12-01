@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.42</title>
+<title>⚖️ Donna Jura v4.43</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -4921,7 +4921,7 @@ function setExStep(key, i, si, val) {
   // Only mark done when all 4 steps completed
   const exDone = S.exercises[key][i].steps.every(s=>s);
   S.exercises[key][i].done = exDone;
-  mpSyncFromTraining(key, i, exDone);
+  mpSyncFromTraining(key, i, exDone, 'ex');
   save(); renderAll();
 }
 
@@ -5254,7 +5254,7 @@ function setOeStep(key, i, si, val) {
   ex.steps[si] = val;
   const oeDone = ex.steps.every(Boolean);
   ex.done = oeDone;
-  mpSyncFromTraining(key, i, oeDone);
+  mpSyncFromTraining(key, i, oeDone, 'oe');
   save(); renderAll();
 }
 
@@ -8782,6 +8782,9 @@ function mpFindLinked(chipId){
   if(!badge) for(const t of (S.mpExtraTasks||[])) if(t.id===chipId){badge=t.badge||'';break;}
   if(S.mpRenames&&S.mpRenames[chipId]&&S.mpRenames[chipId].badge) badge=S.mpRenames[chipId].badge;
   if(!badge) return null;
+  { let chip=null; for(const wk of Object.values(MP_WEEKS)) for(const d of wk.days) for(const t of d.tasks) if(t.id===chipId) chip=t;
+    if(!chip) chip=(S.mpExtraTasks||[]).find(t=>t.id===chipId);
+    if(chip) badge=mpChipLabel(chip).replace(/(FS|HS)\s(\d{2})/gi,'$1$2'); }
 
   // Normalise: uppercase but keep Umlauts readable via ASCII mapping for matching
   const b=badge.toUpperCase().replace(/Ö/g,'Ö').replace(/Ü/g,'Ü').replace(/Ä/g,'Ä');
@@ -8877,8 +8880,17 @@ function mpSyncToTraining(chipId, isDone){
 // key: e.g. 'oeff_HS26', 'pr_FS26', 'oeff_FS17' (old exam)
 // idx: array index of the entry in S.exercises[key] or S.oldExams[key]
 // isDone: whether all steps of that entry are now done
-function mpSyncFromTraining(key, idx, isDone){
-  const isOldExam = key.match(/_(FS|HS)\d{2}$/) && !['pr_HS26','pr_FS26','oeff_HS26','oeff_FS26'].includes(key);
+// Beschriftung eines Masterplan-Eintrags für den Abgleich: umbenannte Badge zuerst;
+// fehlt darin das Semester (z.B. «🎯 PROBE PR»), wird der Text dazugenommen («HS 25 PR: …»)
+function mpChipLabel(chip){
+  const rn=(S.mpRenames||{})[chip.id]||{};
+  const badge=rn.badge||chip.badge||'';
+  if(/(FS|HS)\s?\d{2}/i.test(badge)) return badge;
+  return badge+' '+((rn.text||chip.text||'').replace(/\(.*?\)/g,''));
+}
+function mpSyncFromTraining(key, idx, isDone, kind){
+  // kind: 'oe' = Altprüfung (aus Prüfungsansicht), 'ex' = Übung
+  const isOldExam = kind ? kind==='oe' : (key.match(/_(FS|HS)\d{2}$/) && !['pr_HS26','pr_FS26','oeff_HS26','oeff_FS26'].includes(key));
   const semMatch = key.match(/(FS|HS)(\d{2})$/);
   if(!semMatch) return;
   const sem = semMatch[1]+semMatch[2];
@@ -8908,7 +8920,7 @@ function mpSyncFromTraining(key, idx, isDone){
   let changed=false;
 
   const checkChip=(chip)=>{
-    const b=(chip.badge||'').toUpperCase();
+    const b=mpChipLabel(chip).toUpperCase().replace(/(FS|HS)\s(\d{2})/g,'$1$2');
     // 1. Semester must match
     if(!b.includes(semUC)) return;
     // 2. Subject must match (PR or ÖFF)
@@ -8925,6 +8937,7 @@ function mpSyncFromTraining(key, idx, isDone){
       if(chipFn !== fallNumPos && (fallNumText===null || chipFn !== fallNumText)) return;
     } else {
       if(badgeFm) return; // has fall number → not an old-exam chip
+      if(chip.type!=='exam'&&chip.type!=='probe') return;
     }
 
     // 4. Determine chip done-state from actual steps
@@ -9010,9 +9023,12 @@ function mpReconcileFromTraining(){
     const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks)), ...(S.mpExtraTasks||[])];
     for(const t of all){
       if(s.done[t.id]) continue;
-      const l=mpFindLinked(t.id); if(!l||l.type!=='ex') continue;
-      const ex=(S.exercises[l.key]||[])[l.idx]; if(!ex||!ex.steps) continue;
-      if(mpChipSteps(t.id).every(i=>ex.steps[i])){ s.done[t.id]=true; s.doneAt[t.id]=s.doneAt[t.id]||today; changed=true; }
+      const l=mpFindLinked(t.id); if(!l) continue;
+      const steps=mpChipSteps(t.id);
+      let ok=false;
+      if(l.type==='ex'){ const ex=(S.exercises[l.key]||[])[l.idx]; ok=!!(ex&&ex.steps&&steps.every(i=>ex.steps[i])); }
+      else { ok=(S.oldExams[l.key]||[]).some(e=>e.isExam!==false&&e.steps&&steps.every(i=>e.steps[i])); }
+      if(ok){ s.done[t.id]=true; s.doneAt[t.id]=s.doneAt[t.id]||today; changed=true; }
     }
     if(changed) mpSave(s);
   }catch(e){}
@@ -9410,13 +9426,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.42
+//  DONNA JURA — GIST SYNC  v4.43
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.42';
+const DJ_VERSION = '4.43';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
