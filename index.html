@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.45</title>
+<title>⚖️ Donna Jura v4.46</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -4258,6 +4258,7 @@ function _openTimerFor(o){
   }
   window.SW_mode = true;
   window.SW_linked = true;   // Zuteilung kommt aus der Aufgabe → Auswahl ausblenden
+  window.SW_repLabel = o.repLabel||'';
   if(o.examType){
     window.SW_saveMode = 'exam';
     window.SW_examGroup = o.examGroup;
@@ -5359,6 +5360,7 @@ function _swLinkedLabel(){
   }
   const node = PT.activeTodoId ? findNodeById(PT.activeTodoId, S.todos) : null;
   const sj = window.SW_subjSel && SUBJECTS[window.SW_subjSel] ? SUBJECTS[window.SW_subjSel].name : '';
+  if(window.SW_repLabel) return `🔁 Repetition${sj?' · '+esc(sj):''} · <b>${esc(window.SW_repLabel)}</b>`;
   return `⏱ Lernzeit${sj?' · '+esc(sj):''}${node?' · <b>'+esc(node.text)+'</b>':''}`;
 }
 
@@ -5780,6 +5782,7 @@ function swReset() {
   window.SW_saved = false;
   window.SW_loggedSecs = 0;
   window.SW_linked = false;
+  window.SW_repLabel = '';
   renderAll();
 }
 
@@ -6574,7 +6577,8 @@ function renderTrainingRep() {
         return td.map(x=>`<span title="In der Heute-Ansicht" style="font-size:9px;padding:0 5px;border-radius:3px;background:rgba(63,185,80,.12);color:var(--accent2)">✓ geplant: ${x.horizon==='today'?'Heute':x.horizon==='week'?'Woche':'Später'}${x.done?' ✔':''}</span>`).join('')
           + mp.map(x=>{const d=mpState().moves[x.id]||x.date;return `<span title="Im Masterplan" style="font-size:9px;padding:0 5px;border-radius:3px;background:rgba(88,166,255,.12);color:var(--accent)">✓ Masterplan ${d.slice(8,10)}.${d.slice(5,7)}.</span>`;}).join('');
       };
-      const actBtns = (ref,key) => `
+      const actBtns = (ref,key,isDone) => `
+        ${isDone?'':`<button onclick="repStartTimer(${JSON.stringify(ref).replace(/"/g,'&quot;')})" title="Stoppuhr für dieses Thema starten" style="font-size:10px;padding:1px 6px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.35);border-radius:4px;color:#ff9a5c;cursor:pointer">⏱ Timer</button>`}
         <button onclick="repAddToToday(${JSON.stringify(ref).replace(/"/g,'&quot;')})" title="Zur Heute-Ansicht hinzufügen" style="font-size:10px;padding:1px 6px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);border-radius:4px;color:var(--accent2);cursor:pointer">📅 Heute</button>
         <button onclick="window['rep_mp_${key}']=!window['rep_mp_${key}'];renderAll()" title="In den Masterplan einplanen" style="font-size:10px;padding:1px 6px;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.3);border-radius:4px;color:var(--accent);cursor:pointer">🗺 Masterplan</button>
         ${window['rep_mp_'+key]?`<input type="date" value="${ds(new Date())}" style="font-size:11px;padding:1px 4px;background:var(--bg2);border:1px solid var(--accent);border-radius:4px;color:var(--text)" onchange="window['rep_mp_${key}']=false;repAddToMp(${JSON.stringify(ref).replace(/"/g,'&quot;')},this.value)">`:''}`;
@@ -6607,7 +6611,7 @@ function renderTrainingRep() {
                 ${t.quelle?`<span style="font-size:10px;color:var(--text2)">aus: ${t.quelle}</span>`:''}
                 ${t.done&&t.doneDate?`<span style="font-size:10px;color:var(--accent2)">✓ ${t.doneDate}</span>`:''}
                 <button onclick="window['rep_subOpen_${i}']=!${!!open};renderAll();setTimeout(()=>{const el=document.getElementById('rep-sub-inp-${i}');if(el)el.focus();},40)" style="font-size:10px;padding:1px 7px;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.3);border-radius:4px;color:var(--accent);cursor:pointer">+ Unterthema</button>
-                ${actBtns({t:t.id},t.id)}
+                ${actBtns({t:t.id},t.id,t.done)}
                 ${linkChips({t:t.id})}
               </div>
             </div>
@@ -6620,7 +6624,7 @@ function renderTrainingRep() {
               ${window['rep_edit_'+x.id]
                 ?`<input id="rep-ed-sub-${x.id}" value="${(x.text||'').replace(/"/g,'&quot;')}" style="flex:1;min-width:140px;font-size:12px;padding:2px 6px;background:var(--bg2);border:1px solid var(--accent);border-radius:5px;color:var(--text)" onkeydown="if(event.key==='Enter')repSaveSubEdit(${i},${j},this.value);if(event.key==='Escape'){window['rep_edit_${x.id}']=false;renderAll();}" onblur="repSaveSubEdit(${i},${j},this.value)">`
                 :`<span style="flex:1;min-width:120px;${x.done?'text-decoration:line-through;color:var(--text2)':''}" ondblclick="window['rep_edit_${x.id}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('rep-ed-sub-${x.id}');if(el){el.focus();el.select();}},40)">${x.text}</span>`}
-              <span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${actBtns({t:t.id,s:x.id},x.id)}${linkChips({t:t.id,s:x.id})}</span>
+              <span style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">${actBtns({t:t.id,s:x.id},x.id,x.done||t.done)}${linkChips({t:t.id,s:x.id})}</span>
               <button onclick="window['rep_edit_${x.id}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('rep-ed-sub-${x.id}');if(el){el.focus();el.select();}},40)" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--text2);opacity:.5;padding:0 2px" title="Bearbeiten">✎</button>
               <button onclick="deleteRepSub(${i},${j})" style="background:none;border:none;cursor:pointer;font-size:11px;color:var(--text2);opacity:.45;padding:0 2px" title="Unterthema löschen">✕</button>
             </div>`).join('')}
@@ -6720,6 +6724,10 @@ function repSetDone(ref,val){
   const ms=mpState(); let ch=false;
   (S.mpExtraTasks||[]).forEach(x=>{ if(x.repRef&&repRefEq(x.repRef,ref)){ ms.done[x.id]=!!val; if(val) ms.doneAt[x.id]=ms.doneAt[x.id]||today; else delete ms.doneAt[x.id]; ch=true; } });
   if(ch) mpSave(ms);
+}
+function repStartTimer(ref){
+  const {t,label}=repFind(ref); if(!t) return;
+  _openTimerFor({ subject:t.subjId||null, goal:'REP: '+label, repLabel:label });
 }
 function repAddToToday(ref){
   const {t,label}=repFind(ref); if(!t) return;
@@ -9449,13 +9457,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.45
+//  DONNA JURA — GIST SYNC  v4.46
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.45';
+const DJ_VERSION = '4.46';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
@@ -9767,7 +9775,7 @@ function _pomoSnap(){
     running:!!PT.running, secsLeft:PT.secs||0, isBreak:!!PT.isBreak, blocks:PT.blocks||0,
     subject:S.pomoSubject||'',
     swRunning:!!window.SW_running, swSecs:window.SW_secs||0, swSubj:window.SW_subjSel||'',
-    swSave:window.SW_saveMode||'pomo', swGroup:window.SW_examGroup||'', swType:window.SW_examType||'', swSem:window.SW_examSem||'', swName:window.SW_examName||'', swLinked:!!window.SW_linked };
+    swSave:window.SW_saveMode||'pomo', swGroup:window.SW_examGroup||'', swType:window.SW_examType||'', swSem:window.SW_examSem||'', swName:window.SW_examName||'', swLinked:!!window.SW_linked, swRep:window.SW_repLabel||'' };
 }
 function _pomoTimerActive(){ return !!(PT.running||window.SW_running); }
 function _gApplyPomoJson(json){
@@ -9821,7 +9829,7 @@ function _gApplyPomoJson(json){
         window.SW_secs = r.swSecs; window.SW_secs_base = r.swSecs; window.SW_loggedSecs = r.swSecs; window.SW_follower = false;
       }
       if(r.swSubj) window.SW_subjSel = r.swSubj;
-      if(r.swSave){ window.SW_saveMode=r.swSave; window.SW_examGroup=r.swGroup||window.SW_examGroup; window.SW_examType=r.swType||window.SW_examType; window.SW_examSem=r.swSem||window.SW_examSem; window.SW_examName=r.swName; window.SW_linked=!!r.swLinked; }
+      if(r.swSave){ window.SW_saveMode=r.swSave; window.SW_examGroup=r.swGroup||window.SW_examGroup; window.SW_examType=r.swType||window.SW_examType; window.SW_examSem=r.swSem||window.SW_examSem; window.SW_examName=r.swName; window.SW_linked=!!r.swLinked; window.SW_repLabel=r.swRep||''; }
     }
     if(r.mode) window.SW_mode = (r.mode === 'sw');
   } finally { _pomoApplying = false; }
