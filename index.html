@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.46</title>
+<title>⚖️ Donna Jura v4.47</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -6574,14 +6574,20 @@ function renderTrainingRep() {
       const linkChips = ref => {
         const td=(S.todos||[]).filter(x=>x.repRef&&repRefEq(x.repRef,ref));
         const mp=(S.mpExtraTasks||[]).filter(x=>x.repRef&&repRefEq(x.repRef,ref));
-        return td.map(x=>`<span title="In der Heute-Ansicht" style="font-size:9px;padding:0 5px;border-radius:3px;background:rgba(63,185,80,.12);color:var(--accent2)">✓ geplant: ${x.horizon==='today'?'Heute':x.horizon==='week'?'Woche':'Später'}${x.done?' ✔':''}</span>`).join('')
-          + mp.map(x=>{const d=mpState().moves[x.id]||x.date;return `<span title="Im Masterplan" style="font-size:9px;padding:0 5px;border-radius:3px;background:rgba(88,166,255,.12);color:var(--accent)">✓ Masterplan ${d.slice(8,10)}.${d.slice(5,7)}.</span>`;}).join('');
+        const xb=(fn,title)=>`<button onclick="event.stopPropagation();${fn}" title="${title}" style="background:none;border:none;cursor:pointer;font-size:10px;line-height:1;color:inherit;opacity:.65;padding:0 0 0 3px">✕</button>`;
+        return td.map(x=>`<span style="display:inline-flex;align-items:center;font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(63,185,80,.12);color:var(--accent2)">✓ ${x.horizon==='today'?'Heute':x.horizon==='week'?'Woche':'Später'}${x.done?' ✔':''}${xb(`repRemoveTodo(${x.id})`,'Aus der Heute-Ansicht entfernen')}</span>`).join('')
+          + mp.map(x=>{const d=mpState().moves[x.id]||x.date; const ed=window['rep_mpmove_'+x.id];
+            return `<span style="display:inline-flex;align-items:center;gap:2px;font-size:9px;padding:1px 5px;border-radius:3px;background:rgba(88,166,255,.12);color:var(--accent)">🗺 ${ed
+              ?`<input type="date" value="${d}" style="font-size:10px;padding:0 2px;background:var(--bg2);border:1px solid var(--accent);border-radius:3px;color:var(--text)" onchange="repMoveMp('${x.id}',this.value)" onblur="setTimeout(()=>{window['rep_mpmove_${x.id}']=false;renderAll()},200)">`
+              :`<span onclick="window['rep_mpmove_${x.id}']=true;renderAll()" title="Datum ändern" style="cursor:pointer;text-decoration:underline dotted">${d.slice(8,10)}.${d.slice(5,7)}.</span>`}${mpState().done[x.id]?' ✔':''}${xb(`repRemoveMp('${x.id}')`,'Einplanung im Masterplan löschen')}</span>`;}).join('');
       };
       const actBtns = (ref,key,isDone) => `
         ${isDone?'':`<button onclick="repStartTimer(${JSON.stringify(ref).replace(/"/g,'&quot;')})" title="Stoppuhr für dieses Thema starten" style="font-size:10px;padding:1px 6px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.35);border-radius:4px;color:#ff9a5c;cursor:pointer">⏱ Timer</button>`}
         <button onclick="repAddToToday(${JSON.stringify(ref).replace(/"/g,'&quot;')})" title="Zur Heute-Ansicht hinzufügen" style="font-size:10px;padding:1px 6px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.3);border-radius:4px;color:var(--accent2);cursor:pointer">📅 Heute</button>
         <button onclick="window['rep_mp_${key}']=!window['rep_mp_${key}'];renderAll()" title="In den Masterplan einplanen" style="font-size:10px;padding:1px 6px;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.3);border-radius:4px;color:var(--accent);cursor:pointer">🗺 Masterplan</button>
-        ${window['rep_mp_'+key]?`<input type="date" value="${ds(new Date())}" style="font-size:11px;padding:1px 4px;background:var(--bg2);border:1px solid var(--accent);border-radius:4px;color:var(--text)" onchange="window['rep_mp_${key}']=false;repAddToMp(${JSON.stringify(ref).replace(/"/g,'&quot;')},this.value)">`:''}`;
+        ${window['rep_mp_'+key]?`<span style="display:inline-flex;gap:3px;align-items:center"><input id="rep-mpdate-${key}" type="date" value="${ds(new Date())}" style="font-size:11px;padding:1px 4px;background:var(--bg2);border:1px solid var(--accent);border-radius:4px;color:var(--text)">
+          <button onclick="const v=document.getElementById('rep-mpdate-${key}').value;window['rep_mp_${key}']=false;repAddToMp(${JSON.stringify(ref).replace(/"/g,'&quot;')},v)" style="font-size:10px;padding:1px 6px;background:rgba(88,166,255,.2);border:1px solid var(--accent);border-radius:4px;color:var(--accent);cursor:pointer">✓ Einplanen</button>
+          <button onclick="window['rep_mp_${key}']=false;renderAll()" title="Abbrechen" style="font-size:10px;padding:1px 5px;background:none;border:1px solid var(--border);border-radius:4px;color:var(--text2);cursor:pointer">✕</button></span>`:''}`;
       function renderThema(t,i){
         const subs=t.subs||[];
         if(window['rep_edit_'+t.id]) return `<div style="padding:9px 11px;background:var(--bg3);border-radius:8px;margin-bottom:6px;border:1px solid var(--accent);display:flex;flex-direction:column;gap:6px">
@@ -6725,6 +6731,22 @@ function repSetDone(ref,val){
   (S.mpExtraTasks||[]).forEach(x=>{ if(x.repRef&&repRefEq(x.repRef,ref)){ ms.done[x.id]=!!val; if(val) ms.doneAt[x.id]=ms.doneAt[x.id]||today; else delete ms.doneAt[x.id]; ch=true; } });
   if(ch) mpSave(ms);
 }
+function repRemoveTodo(id){
+  S.todos=(S.todos||[]).filter(x=>x.id!==id);
+  save(); renderAll(); notify('📅 Aus der Heute-Ansicht entfernt');
+}
+function repRemoveMp(id){
+  S.mpExtraTasks=(S.mpExtraTasks||[]).filter(x=>x.id!==id);
+  const ms=mpState(); delete ms.done[id]; delete ms.doneAt[id]; delete ms.moves[id]; mpSave(ms);
+  save(); renderAll(); notify('🗺 Einplanung gelöscht');
+}
+function repMoveMp(id,date){
+  if(!date) return;
+  const x=(S.mpExtraTasks||[]).find(t=>t.id===id); if(!x) return;
+  x.date=date; const ms=mpState(); delete ms.moves[id]; mpSave(ms);
+  window['rep_mpmove_'+id]=false;
+  save(); renderAll(); notify(`🗺 Verschoben auf ${date.slice(8,10)}.${date.slice(5,7)}.`);
+}
 function repStartTimer(ref){
   const {t,label}=repFind(ref); if(!t) return;
   _openTimerFor({ subject:t.subjId||null, goal:'REP: '+label, repLabel:label });
@@ -6739,6 +6761,7 @@ function repAddToToday(ref){
 const repBadge = l => '🔁 '+(l.length>32?l.slice(0,31)+'…':l);
 function repAddToMp(ref,date){
   const {t,label}=repFind(ref); if(!t||!date) return;
+  if((S.mpExtraTasks||[]).some(x=>x.repRef&&repRefEq(x.repRef,ref)&&(mpState().moves[x.id]||x.date)===date)){ notify('Am '+date.slice(8,10)+'.'+date.slice(5,7)+'. schon eingeplant'); return; }
   const sj=t.subjId&&SUBJECTS[t.subjId];
   S.mpExtraTasks=S.mpExtraTasks||[];
   S.mpExtraTasks.push({ id:'mpx_'+Date.now(), type:'rep', text:'REP: '+label, badge:repBadge(label), date, repRef:{t:ref.t, s:ref.s||null} });
@@ -9457,13 +9480,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.46
+//  DONNA JURA — GIST SYNC  v4.47
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.46';
+const DJ_VERSION = '4.47';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
