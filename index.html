@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.47</title>
+<title>⚖️ Donna Jura v4.48</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9162,6 +9162,16 @@ function mpTypeBg(type){
   return 'rgba(139,148,158,.12)';
 }
 
+// Hat die verknüpfte Altprüfung eine Lösung? (eigene Lö-Datei oder «Lö/Lösung» im Titel, aber nicht «keine Lö»)
+function oeHasSolution(key){
+  const list=S.oldExams[key]||[];
+  if(list.some(e=>e.isExam===false)) return true;
+  return list.some(e=>{ const t=e.text||''; return /Lö|Lösung|Loesung/i.test(t) && !/keine\s+(Lö|Lösung)/i.test(t); });
+}
+function mpExamNoSolution(id){
+  const l=mpFindLinked(id); if(!l||l.type!=='oe') return false;
+  return !oeHasSolution(l.key);
+}
 // Prüfungs-Einträge im Masterplan zeigen die Schritte der verknüpften Altprüfung
 // (Prüfungsansicht) – nur unverknüpfte Einträge haben eigene Schritte
 function _mpLinkedExam(id){
@@ -9261,6 +9271,7 @@ function renderMpKlausurenTable(){
                 return `<tr style="border-bottom:1px solid rgba(255,255,255,.04);${allDone?'opacity:.45':''}">
                   <td style="padding:5px 12px;font-weight:${allDone?'400':'600'};${allDone?'text-decoration:line-through;color:var(--text2)':''}">
                     ${t.text}
+                    ${mpExamNoSolution(t.id)?`<span title="Keine Lösung vorhanden" style="font-size:9px;font-weight:700;margin-left:5px;padding:0 5px;border-radius:3px;background:rgba(248,81,73,.15);color:#ff7b72;white-space:nowrap">⚠ ohne Lösung</span>`:''}
                     ${doneN>0&&!allDone?`<span style="font-size:9px;color:${col};margin-left:5px;opacity:.8">✓${doneN}/4</span>`:''}
                   </td>
                   <td style="padding:4px 4px;text-align:center">
@@ -9391,14 +9402,14 @@ function renderMasterplan(){
                     return '<div class="mp-chip" draggable="true" ondragstart="mpDragStart(\''+t.id+'\')" ondragend="mpDragEnd()" style="position:relative;font-size:8px;font-weight:500;padding:2px 4px;border-radius:3px;background:'+bg+';color:'+col+';border:1px solid '+(isExtra?col:col+'33')+';'+(allDoneEx?'opacity:.4;text-decoration:line-through;':'')+';cursor:grab;word-break:break-word;line-height:1.3"'
                       +' onclick="if(!event.defaultPrevented)mpToggleDone(\''+t.id+'\')"'
                       +' ondblclick="event.stopPropagation();mpShowEditPopup(\''+t.id+'\',this)" title="'+t.text+' (Doppelklick=bearbeiten)">'
-                      +'<span>'+( (S.mpRenames&&S.mpRenames[t.id] ? S.mpRenames[t.id].badge||S.mpRenames[t.id].text.slice(0,10) : t.badge||t.text.slice(0,10)) )+(moved?'↷':'')+(t.type==='exam'?'<span style="font-size:7px;opacity:.65;margin-left:2px">📄</span>':'<span style="font-size:7px;opacity:.8;margin-left:2px">🎯</span>')+'</span>'
+                      +'<span>'+( (S.mpRenames&&S.mpRenames[t.id] ? S.mpRenames[t.id].badge||S.mpRenames[t.id].text.slice(0,10) : t.badge||t.text.slice(0,10)) )+(moved?'↷':'')+(t.type==='exam'?'<span style="font-size:7px;opacity:.65;margin-left:2px">📄</span>':'<span style="font-size:7px;opacity:.8;margin-left:2px">🎯</span>')+(mpExamNoSolution(t.id)?'<span title="Keine Lösung vorhanden" style="font-size:7px;font-weight:700;margin-left:3px;padding:0 3px;border-radius:2px;background:rgba(248,81,73,.2);color:#ff7b72">ohne Lö</span>':'')+'</span>'
                       +(doneCount>0?'<span style="font-size:7px;opacity:.7;margin-left:2px">✓'+doneCount+'/4</span>':'')
                       +xBtn+'</div>';
                   }
                   const dispBadge = (S.mpRenames&&S.mpRenames[t.id] ? S.mpRenames[t.id].badge||S.mpRenames[t.id].text.slice(0,10) : t.badge||t.text.slice(0,10));
                   return '<div class="mp-chip" style="position:relative;font-size:8px;font-weight:500;padding:2px 4px;border-radius:3px;background:'+(t.locked||t.type==='fixed'?'rgba(139,148,158,.1)':bg)+';color:'+(t.locked||t.type==='fixed'?'var(--text2)':col)+';border:1px solid '+(isExtra?col:t.locked||t.type==='fixed'?'rgba(139,148,158,.2)':col+'33')+';'+(done?'opacity:.4;text-decoration:line-through;':'')+';cursor:'+(t.locked?'default':'grab')+';word-break:break-word;line-height:1.3"'
                     +(!t.locked?' draggable="true" ondragstart="mpDragStart(\''+t.id+'\')" ondragend="mpDragEnd()" ondblclick="event.stopPropagation();mpShowEditPopup(\''+t.id+'\',this)" onclick="if(!event.defaultPrevented)mpToggleDone(\''+t.id+'\')" title="'+t.text+(moved?' (verschoben)':'')+' (Doppelklick=bearbeiten)"':'')
-                    +'>'+dispBadge+(moved?'↷':'')+(t.type==='exam'?'<span style="font-size:7px;opacity:.65;margin-left:2px">📄 OK</span>':t.type==='probe'?'<span style="font-size:7px;opacity:.8;margin-left:2px">🎯 PK</span>':'')+xBtn+'</div>';
+                    +'>'+dispBadge+(moved?'↷':'')+(t.type==='exam'?'<span style="font-size:7px;opacity:.65;margin-left:2px">📄 OK</span>':t.type==='probe'?'<span style="font-size:7px;opacity:.8;margin-left:2px">🎯 PK</span>':'')+((t.type==='exam'||t.type==='probe')&&mpExamNoSolution(t.id)?'<span title="Keine Lösung vorhanden" style="font-size:7px;font-weight:700;margin-left:3px;padding:0 3px;border-radius:2px;background:rgba(248,81,73,.2);color:#ff7b72">ohne Lö</span>':'')+xBtn+'</div>';
                 }).join('')}
               </div>`);
             }
@@ -9480,13 +9491,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.47
+//  DONNA JURA — GIST SYNC  v4.48
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.47';
+const DJ_VERSION = '4.48';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
