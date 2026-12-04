@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.55</title>
+<title>⚖️ Donna Jura v4.56</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5388,7 +5388,7 @@ async function openMiniTimer(){
     try{
       if(_miniWin && !_miniWin.closed){ _miniWin.focus(); return; }
       // Gleiche Grösse & Schrift wie das Mini-Fenster in der App (Stoppuhr blau / Pomodoro orange)
-      const w = await documentPictureInPicture.requestWindow({width:230, height:135, preferInitialWindowPlacement:true});
+      const w = await documentPictureInPicture.requestWindow({width:300, height:118, preferInitialWindowPlacement:true});
       _miniWin = w;
       w.document.head.innerHTML = '<meta charset="utf-8"><title>Donna Timer</title><style>'
         +"html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px}"
@@ -5399,16 +5399,19 @@ async function openMiniTimer(){
         +'body.sw #l{color:rgba(120,180,255,.7)} body.sw #t{color:#7cb9ff;text-shadow:0 0 12px rgba(88,166,255,.45)} body.sw #s{color:rgba(100,160,255,.5)}'
         +'body.pomo #l{color:rgba(255,160,100,.7)} body.pomo #t{color:#ff9a5c;text-shadow:0 0 12px rgba(255,122,61,.5)} body.pomo #s{color:rgba(255,140,80,.5)}'
         +'.r{display:flex;gap:6px;margin-top:6px}'
-        +'#m{display:flex;align-items:center;gap:8px;margin-bottom:6px}'
-        +'#m span.t{font-size:9px;font-weight:600;letter-spacing:3.5px;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap}'
-        +'#m span.ln{width:18px;height:1px;background:linear-gradient(90deg,rgba(255,255,255,.35),transparent)}'
+        +'#wrap{display:flex;align-items:center;gap:14px;height:100%}'
+        +'#c{min-width:0}'
+        +'#m{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding-left:10px;border-left:1px solid rgba(255,255,255,.12)}'
+        +'#m span.t{font-size:9px;font-weight:600;letter-spacing:3.5px;margin-right:-3.5px;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap}'
+        +'@media (max-width:250px){#m{display:none}}'
         +'button{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;font-size:12px;font-weight:500;border-radius:8px;cursor:pointer;font-family:inherit}'
         +'body.sw button{background:rgba(255,255,255,.06);color:rgba(120,180,255,.6);border:1px solid rgba(88,166,255,.2)}'
         +'body.sw #b{background:rgba(88,166,255,.2);color:#7cb9ff;border:1px solid rgba(88,166,255,.4)}'
         +'body.pomo button{background:rgba(255,255,255,.06);color:rgba(255,160,100,.6);border:1px solid rgba(255,122,61,.2)}'
         +'body.pomo #b{background:rgba(255,122,61,.2);color:#ff9a5c;border:1px solid rgba(255,122,61,.4)}'
         +'</style>';
-      w.document.body.innerHTML = '<div id="m"><span class="t">smart · intelligent · magnetic</span><span class="ln"></span></div><div id="l"></div><div id="t"></div><div id="s"></div><div class="r"><button id="b"></button><button id="rs" title="Zurücksetzen">↺</button><button id="go" title="Zur App">↗</button></div>';
+      w.document.body.innerHTML = '<div id="wrap"><div id="c"><div id="l"></div><div id="t"></div><div id="s"></div><div class="r"><button id="b"></button><button id="rs" title="Zurücksetzen">↺</button><button id="go" title="Zur App">↗</button></div></div>'
+        +'<div id="m"><span class="t">smart</span><span class="t">intelligent</span><span class="t">magnetic</span></div></div>';
       w.document.getElementById('b').addEventListener('click', ()=>{ _miniToggle(); upd(); });
       w.document.getElementById('rs').addEventListener('click', ()=>{ if(!window.SW_mode && typeof pomReset==='function') pomReset(); upd(); });
       w.document.getElementById('go').addEventListener('click', ()=>{ try{ window.focus(); }catch(e){} switchTab('pomodoro'); });
@@ -5433,7 +5436,7 @@ async function openMiniTimer(){
         w.document.getElementById('b').textContent=st.running?'⏸ Pause':'▶ Weiter';
         w.document.title=st.time+' · Donna'; };
       // Falls Chrome eine alte, andere Grösse übernimmt: auf Widget-Grösse setzen
-      try{ if(Math.abs(w.innerWidth-230)>20) w.resizeTo(230+(w.outerWidth-w.innerWidth), 135+(w.outerHeight-w.innerHeight)); }catch(e){}
+      try{ if(w.innerWidth<280) w.resizeTo(300+(w.outerWidth-w.innerWidth), 118+(w.outerHeight-w.innerHeight)); }catch(e){}
       upd(); clearInterval(_miniTick); _miniTick=setInterval(upd,500);
       w.addEventListener('pagehide', ()=>{ clearInterval(_miniTick); _miniWin=null; });
       return;
@@ -5462,23 +5465,27 @@ function _miniDraw(){
   const F="-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif";
   ctx.textAlign='left'; ctx.textBaseline='top';
   const x=14*k, cx=x;
-  // Mantra oben links (gleicher Schriftzug wie auf der Timer-Seite)
+  // Mantra rechts, untereinander (gleicher Schriftzug wie auf der Timer-Seite)
   ctx.font='600 '+(9*k)+'px '+"-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"; ctx.fillStyle='rgba(255,255,255,.6)';
-  { let mx=x; for(const ch of 'SMART · INTELLIGENT · MAGNETIC'){ ctx.fillText(ch,mx,8*k); mx+=ctx.measureText(ch).width+3.5*k; }
-    const lg=ctx.createLinearGradient(mx+4*k,0,mx+22*k,0); lg.addColorStop(0,'rgba(255,255,255,.35)'); lg.addColorStop(1,'rgba(255,255,255,0)');
-    ctx.fillStyle=lg; ctx.fillRect(mx+4*k,12.5*k,18*k,1*k); }
+  const sp=3.5*k, wOf=t=>[...t].reduce((a,ch)=>a+ctx.measureText(ch).width+sp,0)-sp;
+  const words=['SMART','INTELLIGENT','MAGNETIC'], right=W-x, y0=H/2-((words.length*14-5)*k)/2;
+  const mw=Math.max(...words.map(wOf));
+  ctx.fillStyle='rgba(255,255,255,.12)'; ctx.fillRect(right-mw-10*k, y0-4*k, 1*k, (words.length*14+3)*k);
+  ctx.fillStyle='rgba(255,255,255,.6)';
+  words.forEach((wd,i)=>{ let mx=right-wOf(wd); for(const ch of wd){ ctx.fillText(ch,mx,y0+i*14*k); mx+=ctx.measureText(ch).width+sp; } });
+  const maxL = right-mw-20*k;   // Platz links für Zeit/Text
   let sub='';
   if(sw) sub = window.SW_repLabel ? 'REP: '+window.SW_repLabel : ((window.SW_saveMode||'pomo')==='exam'&&window.SW_examName) ? window.SW_examName : (window.SW_subjSel&&SUBJECTS[window.SW_subjSel]?SUBJECTS[window.SW_subjSel].name:'');
   const lbl = sw ? (window.SW_running?'⏱ Stoppuhr läuft':(window.SW_secs>0?'⏸ Pausiert':'⏱ Stoppuhr')) : (PT.isBreak?'☕ Pause':st.label);
   const fit=(t,max)=>{ while(t.length>3&&ctx.measureText(t).width>max) t=t.slice(0,-2)+'…'; return t; };
-  ctx.font=(11*k)+'px '+F; ctx.fillStyle=sw?'rgba(120,180,255,.7)':'rgba(255,160,100,.7)'; ctx.fillText(fit(lbl,W-2*x),cx,24*k);
+  ctx.font=(11*k)+'px '+F; ctx.fillStyle=sw?'rgba(120,180,255,.7)':'rgba(255,160,100,.7)'; ctx.fillText(fit(lbl,maxL-x),cx,14*k);
   ctx.font='700 '+(22*k)+'px '+F; ctx.fillStyle=sw?'#7cb9ff':'#ff9a5c';
-  ctx.shadowColor=sw?'rgba(88,166,255,.45)':'rgba(255,122,61,.5)'; ctx.shadowBlur=12*k; ctx.fillText(st.time,cx,39*k); ctx.shadowBlur=0;
-  if(sub){ ctx.font=(11*k)+'px '+F; ctx.fillStyle=sw?'rgba(100,160,255,.5)':'rgba(255,140,80,.5)'; ctx.fillText(fit(sub,W-2*x),cx,68*k); }
+  ctx.shadowColor=sw?'rgba(88,166,255,.45)':'rgba(255,122,61,.5)'; ctx.shadowBlur=12*k; ctx.fillText(st.time,cx,29*k); ctx.shadowBlur=0;
+  if(sub){ ctx.font=(11*k)+'px '+F; ctx.fillStyle=sw?'rgba(100,160,255,.5)':'rgba(255,140,80,.5)'; ctx.fillText(fit(sub,maxL-x),cx,58*k); }
 }
 function _miniPrepVideo(){
   if(_miniVideo) return _miniVideo;
-  const c=document.createElement('canvas'); c.width=600; c.height=184;
+  const c=document.createElement('canvas'); c.width=440; c.height=160;
   if(!c.captureStream) return null;
   _miniCanvas=c; _miniDraw();
   const v=document.createElement('video');
@@ -9623,13 +9630,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.55
+//  DONNA JURA — GIST SYNC  v4.56
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.55';
+const DJ_VERSION = '4.56';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
