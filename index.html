@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.50</title>
+<title>⚖️ Donna Jura v4.51</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5387,19 +5387,19 @@ async function openMiniTimer(){
   if('documentPictureInPicture' in window){
     try{
       if(_miniWin && !_miniWin.closed){ _miniWin.focus(); return; }
-      const w = await documentPictureInPicture.requestWindow({width:170, height:115});
+      const w = await documentPictureInPicture.requestWindow({width:150, height:105, preferInitialWindowPlacement:true});
       _miniWin = w;
       w.document.head.innerHTML = '<meta charset="utf-8"><title>Donna Timer</title><style>'
         +'html,body{margin:0;height:100%;background:#1b1030;color:#fff;font-family:-apple-system,system-ui,sans-serif;overflow:hidden}'
         +'body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(135deg,#6d4ad8,#d0398e 55%,#f0773a)}'
-        +'#t{font-size:42px;font-weight:800;letter-spacing:1px;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.25)}'
-        +'#l{font-size:11px;opacity:.85;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
-        +'#b{margin-top:4px;font-size:12px;padding:3px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;cursor:pointer}'
+        +'#t{font-size:42px;font-weight:400;letter-spacing:0;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.25)}'
+        +'#l{font-size:10px;font-weight:400;opacity:.85;max-width:92%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+        +'#b{margin-top:3px;font-size:11px;padding:2px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;cursor:pointer}'
         +'</style>';
       w.document.body.innerHTML = '<div id="l"></div><div id="t"></div><button id="b"></button>';
       w.document.getElementById('b').addEventListener('click', ()=>{ _miniToggle(); upd(); });
       const upd=()=>{ if(w.closed) return; const st=_miniTimerState();
-        const te=w.document.getElementById('t'); te.textContent=st.time; te.style.letterSpacing=st.time.length>5?'0':'1px';
+        const te=w.document.getElementById('t'); te.textContent=st.time; te.style.fontSize=st.time.length>5?'34px':'42px';
         w.document.getElementById('l').textContent=st.kind+' '+st.label;
         w.document.getElementById('b').textContent=st.running?'⏸ Pause':'▶ Start';
         w.document.title=st.time+' · Donna'; };
@@ -5427,17 +5427,17 @@ function _miniDraw(){
   const g=ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'#6d4ad8'); g.addColorStop(.55,'#d0398e'); g.addColorStop(1,'#f0773a');
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#fff'; ctx.textAlign='center';
-  ctx.font='600 24px -apple-system,system-ui,sans-serif'; ctx.globalAlpha=.85;
+  ctx.font='400 22px -apple-system,system-ui,sans-serif'; ctx.globalAlpha=.85;
   let lbl=st.kind+' '+st.label+(st.running?'':'  ⏸');
   while(lbl.length>4 && ctx.measureText(lbl).width>W-24) lbl=lbl.slice(0,-2)+'…';
   ctx.fillText(lbl,W/2,58); ctx.globalAlpha=1;
-  let fs=112; ctx.font='800 '+fs+'px -apple-system,system-ui,sans-serif';
-  while(ctx.measureText(st.time).width>W-20 && fs>60){ fs-=4; ctx.font='800 '+fs+'px -apple-system,system-ui,sans-serif'; }
-  ctx.fillText(st.time,W/2,175);
+  let fs=100; ctx.font='300 '+fs+'px -apple-system,system-ui,sans-serif';
+  while(ctx.measureText(st.time).width>W-16 && fs>50){ fs-=4; ctx.font='300 '+fs+'px -apple-system,system-ui,sans-serif'; }
+  ctx.fillText(st.time,W/2,160);
 }
 function _miniPrepVideo(){
   if(_miniVideo) return _miniVideo;
-  const c=document.createElement('canvas'); c.width=340; c.height=240;
+  const c=document.createElement('canvas'); c.width=280; c.height=230;
   if(!c.captureStream) return null;
   _miniCanvas=c; _miniDraw();
   const v=document.createElement('video');
@@ -9582,13 +9582,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.50
+//  DONNA JURA — GIST SYNC  v4.51
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.50';
+const DJ_VERSION = '4.51';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
