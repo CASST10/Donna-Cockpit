@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.56</title>
+<title>⚖️ Donna Jura v4.57</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5399,12 +5399,11 @@ async function openMiniTimer(){
         +'body.sw #l{color:rgba(120,180,255,.7)} body.sw #t{color:#7cb9ff;text-shadow:0 0 12px rgba(88,166,255,.45)} body.sw #s{color:rgba(100,160,255,.5)}'
         +'body.pomo #l{color:rgba(255,160,100,.7)} body.pomo #t{color:#ff9a5c;text-shadow:0 0 12px rgba(255,122,61,.5)} body.pomo #s{color:rgba(255,140,80,.5)}'
         +'.r{display:flex;gap:6px;margin-top:6px}'
-        +'#wrap{display:flex;align-items:center;gap:14px;height:100%}'
+        +'#wrap{display:flex;align-items:center;gap:8px;height:100%}'
         +'#c{min-width:0}'
-        +'#m{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px;padding-left:10px;border-left:1px solid rgba(255,255,255,.12)}'
-        +'#m span.t{font-size:9px;font-weight:600;letter-spacing:3.5px;margin-right:-3.5px;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap}'
-        +'@media (max-width:250px){#m{display:none}}'
-        +'button{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;font-size:12px;font-weight:500;border-radius:8px;cursor:pointer;font-family:inherit}'
+        +'#m{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:3px;padding-left:7px;border-left:1px solid rgba(255,255,255,.12);flex-shrink:0}'
+        +'#m span.t{font-size:7px;font-weight:600;letter-spacing:1.8px;margin-right:-1.8px;text-transform:uppercase;color:rgba(255,255,255,.6);white-space:nowrap}'
+                +'button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:3px 8px;font-size:12px;font-weight:500;border-radius:8px;cursor:pointer;font-family:inherit}'
         +'body.sw button{background:rgba(255,255,255,.06);color:rgba(120,180,255,.6);border:1px solid rgba(88,166,255,.2)}'
         +'body.sw #b{background:rgba(88,166,255,.2);color:#7cb9ff;border:1px solid rgba(88,166,255,.4)}'
         +'body.pomo button{background:rgba(255,255,255,.06);color:rgba(255,160,100,.6);border:1px solid rgba(255,122,61,.2)}'
@@ -9630,13 +9629,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.56
+//  DONNA JURA — GIST SYNC  v4.57
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.56';
+const DJ_VERSION = '4.57';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
