@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.51</title>
+<title>⚖️ Donna Jura v4.52</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5403,6 +5403,8 @@ async function openMiniTimer(){
         w.document.getElementById('l').textContent=st.kind+' '+st.label;
         w.document.getElementById('b').textContent=st.running?'⏸ Pause':'▶ Start';
         w.document.title=st.time+' · Donna'; };
+      // Falls Chrome trotzdem eine alte, breitere Grösse übernimmt: auf schmal zurücksetzen
+      try{ if(w.innerWidth>170) w.resizeTo(150+(w.outerWidth-w.innerWidth), 105+(w.outerHeight-w.innerHeight)); }catch(e){}
       upd(); clearInterval(_miniTick); _miniTick=setInterval(upd,500);
       w.addEventListener('pagehide', ()=>{ clearInterval(_miniTick); _miniWin=null; });
       return;
@@ -9582,13 +9584,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.51
+//  DONNA JURA — GIST SYNC  v4.52
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.51';
+const DJ_VERSION = '4.52';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
