@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.48</title>
+<title>⚖️ Donna Jura v4.49</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -3192,7 +3192,7 @@ function renderAll() {
   if(tab==='dashboard') m.innerHTML = renderDashboard();
   else if(tab==='heute') { m.innerHTML = renderHeute(); initHeuteEvents(); }
   else if(tab==='stages') m.innerHTML = renderStages();
-  else if(tab==='pomodoro') m.innerHTML = renderPomodoro();
+  else if(tab==='pomodoro') { m.innerHTML = renderPomodoro(); _miniMaybePrep(); }
   else if(tab==='training') m.innerHTML = renderTraining();
   else if(tab==='kalender') { m.innerHTML = renderKalender(); setTimeout(mpInjectCalChips,50); }
   else if(tab==='wochen') m.innerHTML = renderWochen();
@@ -5364,6 +5364,90 @@ function _swLinkedLabel(){
   return `⏱ Lernzeit${sj?' · '+esc(sj):''}${node?' · <b>'+esc(node.text)+'</b>':''}`;
 }
 
+// ═══ MINI-TIMER (Picture-in-Picture) ═══
+// Chrome/Edge (Mac/Windows): echtes Mini-Fenster mit Knöpfen (Document Picture-in-Picture).
+// Safari / iPad / iPhone: Video-Bild-in-Bild als Ersatz (nur Anzeige).
+function _miniTimerState(){
+  const fmt=sec=>{ sec=Math.max(0,Math.round(sec)); const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), x=sec%60;
+    return h>0?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`; };
+  if(window.SW_mode){
+    const lbl = window.SW_repLabel ? 'REP: '+window.SW_repLabel
+      : (window.SW_saveMode==='exam' && window.SW_examName) ? window.SW_examName
+      : (S.pomoSubject&&SUBJECTS[S.pomoSubject]?SUBJECTS[S.pomoSubject].name:'Stoppuhr');
+    return {time:fmt(window.SW_secs||0), label:lbl, running:!!window.SW_running, kind:'⏱'};
+  }
+  const secs = PT.secs>0 ? PT.secs : (S.pomoFocusMins||45)*60;
+  const lbl = PT.isBreak ? 'Pause' : (S.pomoSubject&&SUBJECTS[S.pomoSubject]?SUBJECTS[S.pomoSubject].name:'Fokus');
+  return {time:fmt(secs), label:lbl, running:!!PT.running, kind:PT.isBreak?'☕':'🍅'};
+}
+function _miniToggle(){ if(window.SW_mode){ if(typeof swToggle==='function') swToggle(); } else { if(typeof pomStart==='function') pomStart(); } }
+let _miniWin=null, _miniTick=null, _miniVideo=null;
+async function openMiniTimer(){
+  // 1) Document Picture-in-Picture (Chrome/Edge Desktop)
+  if('documentPictureInPicture' in window){
+    try{
+      if(_miniWin && !_miniWin.closed){ _miniWin.focus(); return; }
+      const w = await documentPictureInPicture.requestWindow({width:230, height:120});
+      _miniWin = w;
+      w.document.head.innerHTML = '<meta charset="utf-8"><title>Donna Timer</title><style>'
+        +'html,body{margin:0;height:100%;background:#1b1030;color:#fff;font-family:-apple-system,system-ui,sans-serif;overflow:hidden}'
+        +'body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:linear-gradient(135deg,#6d4ad8,#d0398e 55%,#f0773a)}'
+        +'#t{font-size:42px;font-weight:800;letter-spacing:1px;line-height:1;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px rgba(0,0,0,.25)}'
+        +'#l{font-size:11px;opacity:.85;max-width:94%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+        +'#b{margin-top:4px;font-size:12px;padding:3px 14px;border-radius:7px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;cursor:pointer}'
+        +'</style>';
+      w.document.body.innerHTML = '<div id="l"></div><div id="t"></div><button id="b"></button>';
+      w.document.getElementById('b').addEventListener('click', ()=>{ _miniToggle(); upd(); });
+      const upd=()=>{ if(w.closed) return; const st=_miniTimerState();
+        w.document.getElementById('t').textContent=st.time;
+        w.document.getElementById('l').textContent=st.kind+' '+st.label;
+        w.document.getElementById('b').textContent=st.running?'⏸ Pause':'▶ Start';
+        w.document.title=st.time+' · Donna'; };
+      upd(); clearInterval(_miniTick); _miniTick=setInterval(upd,500);
+      w.addEventListener('pagehide', ()=>{ clearInterval(_miniTick); _miniWin=null; });
+      return;
+    }catch(e){ /* weiter mit Video-Ersatz */ }
+  }
+  // 2) Video-Bild-in-Bild (Safari, iPad, iPhone). Das Video wird vorbereitet, damit der
+  //    Klick direkt Bild-in-Bild öffnen kann (Safari verlangt das ohne Verzögerung).
+  try{
+    if(document.pictureInPictureElement){ await document.exitPictureInPicture(); return; }
+    const v=_miniPrepVideo();
+    if(!v){ notify('Mini-Timer wird von diesem Browser nicht unterstützt'); return; }
+    if(v.paused){ try{ v.play(); }catch(e){} }
+    if(v.requestPictureInPicture && document.pictureInPictureEnabled!==false){ await v.requestPictureInPicture(); }
+    else if(v.webkitSetPresentationMode){ v.webkitSetPresentationMode('picture-in-picture'); }
+    else { notify('Mini-Timer wird von diesem Browser nicht unterstützt'); }
+  }catch(e){ notify('Mini-Timer: bitte nochmals tippen ('+(e&&e.message||e)+')'); }
+}
+let _miniCanvas=null;
+function _miniDraw(){
+  if(!_miniCanvas) return; const ctx=_miniCanvas.getContext('2d'); const st=_miniTimerState();
+  const g=ctx.createLinearGradient(0,0,480,240); g.addColorStop(0,'#6d4ad8'); g.addColorStop(.55,'#d0398e'); g.addColorStop(1,'#f0773a');
+  ctx.fillStyle=g; ctx.fillRect(0,0,480,240);
+  ctx.fillStyle='#fff'; ctx.textAlign='center';
+  ctx.font='600 24px -apple-system,system-ui,sans-serif'; ctx.globalAlpha=.85;
+  ctx.fillText((st.kind+' '+st.label).slice(0,32)+(st.running?'':'  ⏸'),240,58); ctx.globalAlpha=1;
+  ctx.font='800 112px -apple-system,system-ui,sans-serif'; ctx.fillText(st.time,240,175);
+}
+function _miniPrepVideo(){
+  if(_miniVideo) return _miniVideo;
+  const c=document.createElement('canvas'); c.width=480; c.height=240;
+  if(!c.captureStream) return null;
+  _miniCanvas=c; _miniDraw();
+  const v=document.createElement('video');
+  v.muted=true; v.playsInline=true; v.setAttribute('playsinline',''); v.setAttribute('muted','');
+  v.style.cssText='position:fixed;width:2px;height:2px;opacity:0.01;pointer-events:none;bottom:0;right:0;z-index:-1';
+  document.body.appendChild(v);
+  v.srcObject=c.captureStream(4);
+  try{ const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){}
+  _miniVideo=v;
+  setInterval(()=>{ if(document.pictureInPictureElement===v || !v.paused) _miniDraw(); },500);
+  return v;
+}
+// Auf dem Timer-Tab vorbereiten (nur Browser ohne Document-PiP)
+function _miniMaybePrep(){ if(!('documentPictureInPicture' in window) && S.currentTab==='pomodoro') setTimeout(()=>{ try{_miniPrepVideo();}catch(e){} },300); }
+
 function renderPomodoro() {
   const focusMins = S.pomoFocusMins||45;
   const breakMins = S.pomoBreakMins||10;
@@ -5388,6 +5472,8 @@ function renderPomodoro() {
 
   return `<div class="fade-in">
   <div id="pomo-page">
+    <!-- MINI-TIMER (Bild-in-Bild, bleibt über anderen Programmen) -->
+    <button onclick="openMiniTimer()" title="Mini-Timer: kleines Fenster, das über anderen Programmen sichtbar bleibt" style="position:absolute;top:10px;left:14px;z-index:2;font-size:11px;padding:4px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.15);color:rgba(255,255,255,.85);cursor:pointer;backdrop-filter:blur(4px)">⧉ Mini-Timer</button>
     <!-- MANTRA (Hintergrund oben rechts) -->
     <div style="position:absolute;top:14px;right:18px;z-index:2;display:flex;align-items:center;gap:8px;pointer-events:none">
       <span style="width:18px;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35))"></span>
@@ -9491,13 +9577,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.48
+//  DONNA JURA — GIST SYNC  v4.49
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.48';
+const DJ_VERSION = '4.49';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
