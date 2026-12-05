@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.58</title>
+<title>⚖️ Donna Jura v4.59</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5220,7 +5220,7 @@ function renderOldExamList(group) {
 
 function addOldExamSemester(group) {
   const inp = document.getElementById('oe-sem-input-'+group);
-  const sem = inp?.value.trim().toUpperCase();
+  const sem = oeNormSem(inp?.value||'');
   if(!sem) return;
   S.oldExamSemesters = S.oldExamSemesters || [];
   if(S.oldExamSemesters.includes(sem)) { inp.value=''; return; }
@@ -5256,7 +5256,26 @@ function setOeStep(key, i, si, val) {
   const oeDone = ex.steps.every(Boolean);
   ex.done = oeDone;
   mpSyncFromTraining(key, i, oeDone, 'oe');
+  mpRecomputeExamChips();
   save(); renderAll();
+}
+function oeNormSem(x){
+  const m=String(x||'').toUpperCase().replace(/[\s._-]/g,'').match(/^(FS|HS)(?:20)?(\d{2})$/);
+  return m?m[1]+m[2]:String(x||'').trim().toUpperCase();
+}
+function mpRecomputeExamChips(onlyUp){
+  try{
+    const s=mpState(); let changed=false;
+    const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks)), ...(S.mpExtraTasks||[])];
+    for(const t of all){
+      if(t.type!=='exam'&&t.type!=='probe') continue;
+      const l=mpFindLinked(t.id); if(!l||l.type!=='oe') continue;
+      const ex=(S.oldExams[l.key]||[])[l.idx]; if(!ex) continue;
+      const ok=mpChipSteps(t.id).every(i=>(ex.steps||[])[i]);
+      if(ok!==!!s.done[t.id]&&!(onlyUp&&!ok)){ s.done[t.id]=ok; if(ok) s.doneAt[t.id]=s.doneAt[t.id]||ds(new Date()); else delete s.doneAt[t.id]; changed=true; }
+    }
+    if(changed) mpSave(s);
+  }catch(e){}
 }
 
 // ====== POMODORO ======
@@ -8996,7 +9015,15 @@ function mpFindLinked(chipId){
     // Altprüfung
     const group = isPR ? 'pr' : isOeff ? 'oeff' : null;
     if(!group) return null;
-    const key = group+'_'+sem;
+    let key = group+'_'+sem;
+    if(!(S.oldExams[key]||[]).length){
+      // Fallback: Semester anders geschrieben (z.B. «HS 15», «HS2015») oder Prüfung unter anderem Semester erfasst
+      const k2=Object.keys(S.oldExams||{}).find(k=>k.startsWith(group+'_')&&oeNormSem(k.slice(group.length+1))===sem&&(S.oldExams[k]||[]).length);
+      if(k2) key=k2;
+      else for(const [k,l] of Object.entries(S.oldExams||{})){ if(!k.startsWith(group+'_')) continue;
+        const j=(l||[]).findIndex(e=>e.isExam!==false&&oeNormSem(((e.text||'').match(/(FS|HS)\s*(?:20)?\d{2}/i)||[''])[0])===sem);
+        if(j>=0) return {type:'oe', key:k, idx:j}; }
+    }
     const list = S.oldExams[key]||[];
     // Find main exam entry (isExam !== false), or first entry
     const idx = list.findIndex(ex => ex.isExam !== false);
@@ -9199,6 +9226,11 @@ function mpApplyExamExclusions(){
 }
 
 try{ mpApplyExamExclusions(); }catch(e){}
+try{ if(!S._oeSemNorm){ S._oeSemNorm=true;
+  Object.keys(S.oldExams||{}).forEach(k=>{ const m=k.match(/^(pr|oeff)_(.+)$/); if(!m) return; const n=m[1]+'_'+oeNormSem(m[2]);
+    if(n!==k){ S.oldExams[n]=[...(S.oldExams[n]||[]),...S.oldExams[k]]; delete S.oldExams[k]; } });
+  S.oldExamSemesters=[...new Set((S.oldExamSemesters||[]).map(oeNormSem))];
+  save(); mpApplyExamExclusions(); } }catch(e){}
 try{ if(!S._mpAddHS15PR){ S._mpAddHS15PR=true; oeAddToMp('pr_HS15','2026-12-05',true); save(); } }catch(e){}
 // Einmalig: früher im Masterplan separat abgehakte Prüfungsschritte in die Prüfungsansicht übernehmen
 try{ if(!S._mpExamProgMigrated){
@@ -9445,6 +9477,7 @@ function renderMpKlausurenTable(){
 function renderMasterplan(){
   mpApplyExamExclusions();
   mpReconcileFromTraining();
+  mpRecomputeExamChips(true);
   // auto-set phase on first render
   if(!window._mpPhaseInit){window._mpPhaseInit=true;mpPhase=mpAutoPhase();}
   const s=mpState();
@@ -9644,13 +9677,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.58
+//  DONNA JURA — GIST SYNC  v4.59
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.58';
+const DJ_VERSION = '4.59';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
