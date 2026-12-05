@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.57</title>
+<title>⚖️ Donna Jura v4.58</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5062,7 +5062,7 @@ function renderOldExamList(group) {
           <td style="padding:4px 8px;text-align:center">
             <div style="display:flex;gap:3px;justify-content:center">
               ${!isLoesungOnly?`<button onclick="startPomoForExam('${key}',${i})" title="Pomodoro" style="font-size:9px;padding:1px 3px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>`:''}
-              ${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 2px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
+              ${!isLoesungOnly?`<button onclick="event.stopPropagation();oeAddToMp('${key}')" title="Im Masterplan einplanen" style="font-size:10px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer;margin-right:3px">🗺</button>`:''}${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 2px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
             </div>
           </td>
         </tr>`;
@@ -5173,7 +5173,7 @@ function renderOldExamList(group) {
               ${ex.sessions&&ex.sessions.length>0?`<span style="font-size:9px;color:var(--accent2)">⏱${ex.sessions.reduce((a,s)=>a+s.mins,0)}m</span>`:''}
               ${!isLoesungOnly?`<button onclick="startPomoForExam('${key}',${i})" title="Pomodoro" style="font-size:9px;padding:1px 3px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>`:''}
               <button onclick="event.stopPropagation();window['oe_edit_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('oe-edit-inp-${key}-${i}');if(el){el.focus();el.select();}},30)" title="Umbenennen" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:10px;opacity:.35;padding:0 1px" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.35'">✎</button>
-              ${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 1px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
+              ${!isLoesungOnly?`<button onclick="event.stopPropagation();oeAddToMp('${key}')" title="Im Masterplan einplanen" style="font-size:10px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer;margin-right:3px">🗺</button>`:''}${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 1px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
             </div>
           </td>
         </tr>`;
@@ -9135,6 +9135,20 @@ function mpSyncFromTraining(key, idx, isDone, kind){
 // ── Altprüfungen löschen (nicht aussagekräftig) ──
 // S.oeDeleted[key] = gelöschte Einträge (für Wiederherstellen); Masterplan blendet diese Prüfungen aus
 function oeDeletedFor(group){ return Object.keys(S.oeDeleted||{}).filter(k=>k.startsWith(group+'_')); }
+// Altprüfung als Prüfungs-Chip in den Masterplan einplanen (Standard: heute)
+function oeAddToMp(key,date,silent){
+  const m=key.match(/^(pr|oeff)_((?:FS|HS)\d{2})$/); if(!m) return false;
+  const sem=m[2], g=m[1]==='pr'?'PR':'Öff', badge=sem+' '+g;
+  if(!date){ date=prompt('Datum für '+badge+' im Masterplan (JJJJ-MM-TT):', ds(new Date())); if(!date) return false; date=date.trim();
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ notify('Ungültiges Datum'); return false; } }
+  S.mpExtraTasks=S.mpExtraTasks||[];
+  if(S.mpExtraTasks.some(t=>t.badge===badge&&(mpState().moves[t.id]||t.date)===date)){ if(!silent) notify(badge+' ist an diesem Tag schon eingeplant'); return false; }
+  const id='mpx_'+Date.now()+Math.floor(Math.random()*1000);
+  S.mpExtraTasks.push({id, type:'exam', badge, text:sem.slice(0,2)+' '+sem.slice(2)+' '+(g==='PR'?'Pr':'Öff')+': Durchlauf + korr', date});
+  S.mpExamProgress=S.mpExamProgress||{}; S.mpExamProgress[id]=[false,false,false,false];
+  save(); renderAll(); if(!silent) notify(`🗺 ${badge} im Masterplan am ${date.slice(8,10)}.${date.slice(5,7)}. eingeplant`);
+  return true;
+}
 function oeDeleteExam(key,i){
   const list=S.oldExams[key]||[]; const ex=list[i]; if(!ex) return;
   const sem=key.split('_').slice(1).join('_');
@@ -9185,6 +9199,7 @@ function mpApplyExamExclusions(){
 }
 
 try{ mpApplyExamExclusions(); }catch(e){}
+try{ if(!S._mpAddHS15PR){ S._mpAddHS15PR=true; oeAddToMp('pr_HS15','2026-12-05',true); save(); } }catch(e){}
 // Einmalig: früher im Masterplan separat abgehakte Prüfungsschritte in die Prüfungsansicht übernehmen
 try{ if(!S._mpExamProgMigrated){
   Object.entries(S.mpExamProgress||{}).forEach(([id,st])=>{
@@ -9629,13 +9644,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.57
+//  DONNA JURA — GIST SYNC  v4.58
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.57';
+const DJ_VERSION = '4.58';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
