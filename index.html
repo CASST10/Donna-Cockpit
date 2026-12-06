@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.60</title>
+<title>⚖️ Donna Jura v4.61</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -2861,7 +2861,6 @@ function loadState() {
     const prExams = {
       'pr_FS06': [mk('FS 06 Pr II + III inkl. grobes Lösungsraster (Prüfung + Lö)')],
       'pr_FS07': [mk('Fs 07 Pr II + III inkl. Grobes Lösungsraster (Prüfung + Lö)')],
-      'pr_FS14': [mk('Fs 14 Pr II + III Lö',false), mk('Fs 14 Pr II + III (Sachverhalt)')],
       'pr_FS16': [mk('FS 16 Pr II + III Lö',false), mk('FS 16 Pr II +III (Sachverhalt)')],
       'pr_FS18': [mk('Fs 18 Pr II + III (Sachverhalt, keine Lö)')],
       'pr_FS21': [mk('Fs 21 PR II +III Prüfung + Lö (Prüfung + Lö)')],
@@ -9206,6 +9205,15 @@ function oeRestoreMenu(group){
 }
 // Masterplan: Prüfungs-Aufgaben gelöschter Altprüfungen ausblenden
 const MP_WEEKS_ORIG = JSON.parse(JSON.stringify(MP_WEEKS));
+function oeHasExam(g,sem){
+  for(const [k,l] of Object.entries(S.oldExams||{})){
+    if(!k.startsWith(g+'_')) continue;
+    const real=(l||[]).filter(e=>e.isExam!==false);
+    if(oeNormSem(k.slice(g.length+1))===sem&&real.length) return true;
+    if(real.some(e=>oeNormSem(((e.text||'').match(/(FS|HS)\s*(?:20)?\d{2}/i)||[''])[0])===sem)) return true;
+  }
+  return false;
+}
 function mpApplyExamExclusions(){
   const del=S.oeDeleted||{};
   const excluded=new Set(Object.values(del).filter(d=>d&&d.key&&!(S.oldExams[d.key]||[]).some(e=>e.isExam!==false)).map(d=>d.key));
@@ -9215,7 +9223,10 @@ function mpApplyExamExclusions(){
     if(/\bF\d{1,2}\b/.test(b)) return false;
     const m=b.match(/(FS|HS)\s?(\d{2})/); if(!m) return false;
     const g=/\bPR\b/.test(b)?'pr':b.includes('ÖFF')?'oeff':null; if(!g) return false;
-    return excluded.has(g+'_'+m[1]+m[2]);
+    if(excluded.has(g+'_'+m[1]+m[2])) return true;
+    // Prüfung, die es in der Prüfungsübersicht (nicht mehr) gibt → im Plan ausblenden
+    if(t.type==='exam'&&/^\s*(FS|HS)\s?\d{2}\s+(PR|ÖFF)\s*$/.test(b)&&!oeHasExam(g,m[1]+m[2])) return true;
+    return false;
   };
   Object.entries(MP_WEEKS_ORIG).forEach(([wk,w])=>w.days.forEach((d,di)=>{ MP_WEEKS[wk].days[di].tasks=d.tasks.filter(t=>!hidden(t)); }));
   S.mpExtraTasks=S.mpExtraTasks||[];
@@ -9233,6 +9244,10 @@ try{ if(!S._oeffHS26Renum){ S._oeffHS26Renum=true;
   (S.exercises&&S.exercises.oeff_HS26||[]).forEach(e=>{ const t=e.text||''; const m=map.find(([r])=>r.test(t)); if(!m) return;
     e.text='F'+m[1]+': '+t.replace(/^\s*F(?:all)?\s*\d+\s*[:.\-–]?\s*/i,''); });
   save(); } }catch(e){}
+try{ if(!S._prFS14Removed){ S._prFS14Removed=true;
+  if(S.oldExams&&S.oldExams.pr_FS14){ delete S.oldExams.pr_FS14;
+    if(!Object.keys(S.oldExams).some(k=>k.endsWith('_FS14'))) S.oldExamSemesters=(S.oldExamSemesters||[]).filter(x=>x!=='FS14'); }
+  save(); mpApplyExamExclusions(); } }catch(e){}
 try{ if(!S._mpAddHS15PR){ S._mpAddHS15PR=true; oeAddToMp('pr_HS15','2026-12-05',true); save(); } }catch(e){}
 // Einmalig: früher im Masterplan separat abgehakte Prüfungsschritte in die Prüfungsansicht übernehmen
 try{ if(!S._mpExamProgMigrated){
@@ -9679,13 +9694,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.60
+//  DONNA JURA — GIST SYNC  v4.61
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.60';
+const DJ_VERSION = '4.61';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
