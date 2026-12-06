@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.64</title>
+<title>⚖️ Donna Jura v4.65</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -8595,11 +8595,11 @@ const MP_WEEKS = {
       {id:'mp120602',type:'exam',badge:'FS09 Öff',text:'FS 09 Öff: Durchlauf + korr — kompakt',time:'3h nm'},
       {id:'mp120603',type:'exam',badge:'HS11 PR',text:'HS 11 Pr: Durchlauf + korr — kompakt',time:'3h nm'},
       {id:'mp120604',type:'exam',badge:'HS12 Öff',text:'HS 12 Öff: Durchlauf + korr — kompakt',time:'2h nm'},
-      {id:'mp120605',type:'exam',badge:'FS17 Öff',text:'FS 17 Öff: Durchlauf + korr — kompakt',time:'2h nm'}]},
+      {id:'mp120605',type:'exam',badge:'FS17 Öff',text:'FS 17 Öff: Durchlauf + korr — kompakt',time:'2h nm'},
+      {id:'mp120701',type:'oeff',badge:'HS26 Öff F12 lösen',text:'Öff HS26 F12 Aareschutzinitiative lösen – Vorbereitung für Mo class',time:'1.5h'}]},
     {date:'2026-12-07',label:'Mo 7.12',tasks:[
-      {id:'mp120701a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true},
-      {id:'mp120701',type:'oeff',badge:'HS26 Öff F12 lösen',text:'Öff HS26 F12 Aareschutzinitiative lösen – Vorbereitung class (vm vor Arbeit)',time:'1.5h vm'},
-      {id:'mpk0701',type:'oeff',badge:'HS26 Öff F12 class',text:'Öff HS26 F12 Aareschutzinitiative · Mo class (Schritt 3)',time:'1.5h nm'}]}
+      {id:'mpk0701',type:'oeff',badge:'HS26 Öff F12 class',text:'Öff HS26 F12 Aareschutzinitiative · Mo class vm vor Arbeit (Schritt 3)',time:'1.5h vm'},
+      {id:'mp120701a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true}]}
   ]},
   kw50:{label:'KW50',title:'7.–13. Dez',note:'PR F13 HS26 · FS14–HS17 PR + Öff kompakt',days:[
     {date:'2026-12-08',label:'Di 8.12',tasks:[
@@ -8632,11 +8632,11 @@ const MP_WEEKS = {
       {id:'mp121302',type:'exam',badge:'HS17 PR',text:'HS 17 Pr: Durchlauf + korr — kompakt',time:'3h nm'},
       {id:'mp121303',type:'exam',badge:'HS14 Öff',text:'HS 14 Öff: Durchlauf + korr — kompakt',time:'2h nm'},
       {id:'mp121304',type:'exam',badge:'FS16 Öff',text:'FS 16 Öff: Durchlauf + korr — kompakt',time:'2h nm'},
-      {id:'mp121305',type:'exam',badge:'HS17 Öff',text:'HS 17 Öff: Durchlauf + korr — kompakt',time:'2h nm'}]},
+      {id:'mp121305',type:'exam',badge:'HS17 Öff',text:'HS 17 Öff: Durchlauf + korr — kompakt',time:'2h nm'},
+      {id:'mp121401',type:'oeff',badge:'HS26 Öff F13 lösen',text:'Öff HS26 F13 Anwaltsprüfung lösen – Vorbereitung für Mo class',time:'1.5h'}]},
     {date:'2026-12-14',label:'Mo 14.12',tasks:[
-      {id:'mp121401a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true},
-      {id:'mp121401',type:'oeff',badge:'HS26 Öff F13 lösen',text:'Öff HS26 F13 Anwaltsprüfung lösen – Vorbereitung class (vm vor Arbeit)',time:'1.5h vm'},
-      {id:'mpk1401',type:'oeff',badge:'HS26 Öff F13 class',text:'Öff HS26 F13 Anwaltsprüfung · Mo class (Schritt 3)',time:'1.5h nm'}]}
+      {id:'mpk1401',type:'oeff',badge:'HS26 Öff F13 class',text:'Öff HS26 F13 Anwaltsprüfung · Mo class vm vor Arbeit (Schritt 3)',time:'1.5h vm'},
+      {id:'mp121401a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true}]}
   ]},
   kw51:{label:'KW51',title:'14.–20. Dez',note:'17.12 = letzter class-Tag ✓ · FS18+HS18+FS19+HS19 kompakt · FS20+HS20+FS21 voll',days:[
     {date:'2026-12-15',label:'Di 15.12',tasks:[
@@ -9705,13 +9705,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.64
+//  DONNA JURA — GIST SYNC  v4.65
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.64';
+const DJ_VERSION = '4.65';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
