@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.62</title>
+<title>⚖️ Donna Jura v4.63</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5041,13 +5041,15 @@ function renderOldExamList(group) {
         while(ex.steps.length<4) ex.steps.push(false);
         const allStepsDone = ex.steps.every(Boolean);
         const isLoesungOnly = ex.isExam===false;
+        if(isLoesungOnly) return ''; // Lösungsdateien nicht als eigene Zeile zeigen (nur als «📄 Lö»-Hinweis)
+        const hasLoFile = list.some(e=>e.isExam===false);
         const isDim = ex.dim===true;
         if(isDim && !showOld) return ''; // hide pre-2017 by default
         const mins = ex.sessions&&ex.sessions.length>0?ex.sessions.reduce((a,s)=>a+s.mins,0):0;
         const isEditingOv = window['oe_edit_ov_'+key+'_'+i];
         return `<tr style="border-bottom:1px solid rgba(255,255,255,.04);${allStepsDone?'opacity:.5':''}${isLoesungOnly?'opacity:.35;':''}${isDim?'opacity:.4;':''}">
           <td style="padding:5px 12px;font-weight:${allStepsDone?400:600};${allStepsDone?'text-decoration:line-through;color:var(--text2);':''}${isLoesungOnly?'font-style:italic;color:var(--text2);':''}">
-            <span style="font-size:9px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:0 4px;margin-right:5px;opacity:.7">${sem}</span>${isDim?'<span title="vor 2017 – weniger relevant" style="font-size:9px;opacity:.5;margin-right:3px">⚠</span>':''}${isLoesungOnly?'📄 ':''}${isEditingOv
+            <span style="font-size:9px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:0 4px;margin-right:5px;opacity:.7">${sem}</span>${hasLoFile?'<span title="Lösung als separate Datei vorhanden" style="font-size:9px;color:rgba(255,200,80,.75);background:rgba(255,200,80,.08);border:1px solid rgba(255,200,80,.25);border-radius:3px;padding:0 4px;margin-right:5px">📄 Lö</span>':''}${isDim?'<span title="vor 2017 – weniger relevant" style="font-size:9px;opacity:.5;margin-right:3px">⚠</span>':''}${isLoesungOnly?'📄 ':''}${isEditingOv
               ?`<input id="oe-ov-inp-${key}-${i}" type="text" value="${ex.text.replace(/"/g,'&quot;')}"
                   style="width:calc(100% - 60px);font-size:11px;font-weight:600;padding:1px 5px;background:var(--bg);border:1px solid var(--accent);border-radius:4px"
                   onkeydown="if(event.key==='Enter'){S.oldExams['${key}'][${i}].text=this.value.trim()||S.oldExams['${key}'][${i}].text;window['oe_edit_ov_${key}_${i}']=false;save();renderAll();}if(event.key==='Escape'){window['oe_edit_ov_${key}_${i}']=false;renderAll();}"
@@ -5146,6 +5148,8 @@ function renderOldExamList(group) {
         const stepsDone = ex.steps.filter(Boolean).length;
         const allStepsDone = stepsDone===4;
         const isLoesungOnly = ex.isExam === false;
+        if(isLoesungOnly) return '';
+        const hasLoFile = list.some(e=>e.isExam===false);
         const isDimRow = ex.dim===true;
         const nameCell = window['oe_edit_'+key+'_'+i]
           ? `<input id="oe-edit-inp-${key}-${i}" type="text" value="${ex.text.replace(/"/g,'&quot;')}"
@@ -5156,8 +5160,7 @@ function renderOldExamList(group) {
         return `<tr style="${allStepsDone?'opacity:.45;':''}${isLoesungOnly?'opacity:.35;':''}${isDimRow?'opacity:.4;':''}border-bottom:1px solid rgba(255,255,255,.04)">
           <td style="padding:4px 10px;min-width:0">
             <div style="display:flex;align-items:center;gap:5px">
-              ${isLoesungOnly?`<span style="font-size:9px;color:rgba(255,200,80,.5)">📄</span>`:''}
-              ${nameCell}
+              ${nameCell}${hasLoFile?'<span title="Lösung als separate Datei vorhanden" style="font-size:9px;color:rgba(255,200,80,.75);background:rgba(255,200,80,.08);border:1px solid rgba(255,200,80,.25);border-radius:3px;padding:0 4px;margin-left:4px">📄 Lö</span>':''}
             </div>
           </td>
           ${OE_STEPS.map((step,si)=>{
@@ -9702,13 +9705,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.62
+//  DONNA JURA — GIST SYNC  v4.63
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.62';
+const DJ_VERSION = '4.63';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
