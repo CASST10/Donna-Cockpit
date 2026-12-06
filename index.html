@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.68</title>
+<title>⚖️ Donna Jura v4.69</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -6622,6 +6622,9 @@ function editFehler(subjId, thema, idx) {
     // Change save button label
     const saveBtn=document.querySelector('#fe-save-btn');
     if(saveBtn) saveBtn.textContent='✓ Änderungen speichern';
+    // Formular steht oben – dorthin springen und hervorheben
+    if(ff){ ff.scrollIntoView({behavior:'smooth',block:'center'}); ff.focus({preventScroll:true});
+      const box=ff.closest('div[style*="border"]')||ff.parentElement; if(box){ box.style.transition='box-shadow .3s'; box.style.boxShadow='0 0 0 2px var(--warn)'; setTimeout(()=>box.style.boxShadow='',1600); } }
   },50);
 }
 
@@ -9701,13 +9704,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.68
+//  DONNA JURA — GIST SYNC  v4.69
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.68';
+const DJ_VERSION = '4.69';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
