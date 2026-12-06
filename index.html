@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.61</title>
+<title>⚖️ Donna Jura v4.62</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -2861,6 +2861,8 @@ function loadState() {
     const prExams = {
       'pr_FS06': [mk('FS 06 Pr II + III inkl. grobes Lösungsraster (Prüfung + Lö)')],
       'pr_FS07': [mk('Fs 07 Pr II + III inkl. Grobes Lösungsraster (Prüfung + Lö)')],
+      'pr_FS08': [mk('FS 08 Pr II + III')],
+      'pr_FS14': [mk('Fs 14 Pr II + III Lö',false), mk('Fs 14 Pr II + III (Sachverhalt)')],
       'pr_FS16': [mk('FS 16 Pr II + III Lö',false), mk('FS 16 Pr II +III (Sachverhalt)')],
       'pr_FS18': [mk('Fs 18 Pr II + III (Sachverhalt, keine Lö)')],
       'pr_FS21': [mk('Fs 21 PR II +III Prüfung + Lö (Prüfung + Lö)')],
@@ -8608,6 +8610,7 @@ const MP_WEEKS = {
       {id:'mp120903',type:'rep',badge:'REP',text:'Schwachstellen aus Altprüfungen',time:'4h'},
       {id:'mp120905',type:'rep',badge:'REP +',text:'Stoff vertiefen',time:'2h'},
       {id:'mp120906',type:'pr',badge:'HS26 PR F13 korr',text:'F13 korr + Gesetz',time:'1h'},
+      {id:'mp120907',type:'exam',badge:'FS08 PR',text:'FS 08 Pr: Durchlauf + korr — kompakt',time:'3h'},
       {id:'mp120904',type:'fixed',badge:'🔒',text:'abend belegt',locked:true}]},
     {date:'2026-12-10',label:'Do 10.12',tasks:[
       {id:'mp121001a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true}]},
@@ -9244,9 +9247,14 @@ try{ if(!S._oeffHS26Renum){ S._oeffHS26Renum=true;
   (S.exercises&&S.exercises.oeff_HS26||[]).forEach(e=>{ const t=e.text||''; const m=map.find(([r])=>r.test(t)); if(!m) return;
     e.text='F'+m[1]+': '+t.replace(/^\s*F(?:all)?\s*\d+\s*[:.\-–]?\s*/i,''); });
   save(); } }catch(e){}
-try{ if(!S._prFS14Removed){ S._prFS14Removed=true;
-  if(S.oldExams&&S.oldExams.pr_FS14){ delete S.oldExams.pr_FS14;
-    if(!Object.keys(S.oldExams).some(k=>k.endsWith('_FS14'))) S.oldExamSemesters=(S.oldExamSemesters||[]).filter(x=>x!=='FS14'); }
+// PR FS14 (doch vorhanden) wiederherstellen, PR FS08 ergänzen
+try{ if(!S._prFS08FS14){ S._prFS08FS14=true; S.oldExams=S.oldExams||{};
+  const mk=(t,isExam=true)=>({text:t,done:false,isExam,steps:[false,false,false,false]});
+  if(!(S.oldExams.pr_FS14||[]).length) S.oldExams.pr_FS14=[mk('Fs 14 Pr II + III Lö',false), mk('Fs 14 Pr II + III (Sachverhalt)')];
+  if(!(S.oldExams.pr_FS08||[]).length) S.oldExams.pr_FS08=[mk('FS 08 Pr II + III')];
+  if(S.oeDeleted){ delete S.oeDeleted.pr_FS14; delete S.oeDeleted.pr_FS08; }
+  const yr=x=>parseInt(x.replace(/[A-Z]+/g,'')), sm=x=>x.startsWith('FS')?0:1;
+  S.oldExamSemesters=[...new Set([...(S.oldExamSemesters||[]),'FS08','FS14'])].sort((a,b)=>yr(a)-yr(b)||sm(a)-sm(b));
   save(); mpApplyExamExclusions(); } }catch(e){}
 try{ if(!S._mpAddHS15PR){ S._mpAddHS15PR=true; oeAddToMp('pr_HS15','2026-12-05',true); save(); } }catch(e){}
 // Einmalig: früher im Masterplan separat abgehakte Prüfungsschritte in die Prüfungsansicht übernehmen
@@ -9694,13 +9702,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.61
+//  DONNA JURA — GIST SYNC  v4.62
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.61';
+const DJ_VERSION = '4.62';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
