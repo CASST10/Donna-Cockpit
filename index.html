@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.67</title>
+<title>⚖️ Donna Jura v4.68</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -6588,9 +6588,9 @@ function renderFehlerdokument() {
                   ${e.loesung?`<div style="font-size:11px;color:var(--accent2);background:rgba(63,185,80,.06);border-radius:4px;padding:4px 6px;margin-top:3px">💡 ${e.loesung}</div>`:''}
                 </div>
                 <div style="display:flex;flex-direction:column;gap:3px;flex-shrink:0">
-                  <button onclick="toggleFehlerVerstanden('${subjId}','${thema}',${ei})" style="font-size:9px;padding:1px 5px;background:${e.verstanden?'rgba(63,185,80,.2)':'var(--bg)'};border:1px solid ${e.verstanden?'rgba(63,185,80,.4)':'var(--border)'};border-radius:3px;color:${e.verstanden?'var(--accent2)':'var(--text2)'};cursor:pointer;white-space:nowrap">${e.verstanden?'✓ OK':'Als verstanden markieren'}</button>
-                  <button onclick="editFehler('${subjId}','${thema}',${ei})" style="font-size:9px;padding:1px 5px;background:none;border:1px solid var(--border);border-radius:3px;color:var(--text2);cursor:pointer">✎</button>
-                  <button onclick="deleteFehler('${subjId}','${thema}',${ei})" style="font-size:9px;padding:1px 4px;background:none;border:none;color:rgba(255,80,80,.3);cursor:pointer" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.3)'">✕</button>
+                  <button onclick="toggleFehlerVerstanden('${subjId}','${jsq(thema)}',${ei})" style="font-size:9px;padding:1px 5px;background:${e.verstanden?'rgba(63,185,80,.2)':'var(--bg)'};border:1px solid ${e.verstanden?'rgba(63,185,80,.4)':'var(--border)'};border-radius:3px;color:${e.verstanden?'var(--accent2)':'var(--text2)'};cursor:pointer;white-space:nowrap">${e.verstanden?'✓ OK':'Als verstanden markieren'}</button>
+                  <button onclick="editFehler('${subjId}','${jsq(thema)}',${ei})" style="font-size:9px;padding:1px 5px;background:none;border:1px solid var(--border);border-radius:3px;color:var(--text2);cursor:pointer">✎</button>
+                  <button onclick="deleteFehler('${subjId}','${jsq(thema)}',${ei})" style="font-size:9px;padding:1px 4px;background:none;border:none;color:rgba(255,80,80,.3);cursor:pointer" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.3)'">✕</button>
                 </div>
               </div>
             </div>`).join('')}
@@ -6602,6 +6602,8 @@ function renderFehlerdokument() {
   </div>`;
 }
 
+// String sicher in onclick='…' einsetzen (Apostroph/Anführungszeichen im Thema)
+function jsq(t){ return String(t).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
 function editFehler(subjId, thema, idx) {
   const e = S.fehler?.[subjId]?.[thema]?.[idx];
   if(!e) return;
@@ -6690,21 +6692,6 @@ function deleteFehler(subjId, thema, idx) {
   save(); renderAll();
 }
 
-function editFehler(subjId, thema, idx) {
-  const e = S.fehler?.[subjId]?.[thema]?.[idx];
-  if(!e) return;
-  // Open add form pre-filled
-  window.fehlerAdding = true;
-  renderAll();
-  setTimeout(()=>{
-    const f=document.getElementById('fe-fehler'); if(f) f.value=e.fehler;
-    const w=document.getElementById('fe-warum'); if(w) w.value=e.warum||'';
-    const l=document.getElementById('fe-loesung'); if(l) l.value=e.loesung||'';
-    const s=document.getElementById('fe-severity'); if(s) s.value=e.severity||'mittel';
-    const q=document.getElementById('fe-quelle'); if(q) q.value=e.quelle||'';
-    const t=document.getElementById('fe-thema'); if(t) t.value=thema;
-  },50);
-}
 
 function renderTrainingRep() {
   const today=new Date();
@@ -9714,13 +9701,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.67
+//  DONNA JURA — GIST SYNC  v4.68
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.67';
+const DJ_VERSION = '4.68';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
