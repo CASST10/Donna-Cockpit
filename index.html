@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.65</title>
+<title>⚖️ Donna Jura v4.66</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9210,6 +9210,12 @@ function oeRestoreMenu(group){
   save(); mpApplyExamExclusions(); renderAll();
 }
 // Masterplan: Prüfungs-Aufgaben gelöschter Altprüfungen ausblenden
+// Tägliche Tipp-Session (10-Finger-System, Prüfungen am Laptop) – ab 6.12. bis vor den Prüfungen
+Object.values(MP_WEEKS).forEach(w=>w.days.forEach(d=>{
+  if(d.date<'2026-12-06'||d.date>'2027-01-10'||d.date==='2027-01-08') return;
+  if(d.tasks.some(t=>t.type==='type')) return;
+  d.tasks.push({id:'mptype_'+d.date.replace(/-/g,''),type:'type',badge:'⌨️ Monkeytype',text:'Monkeytype – 10-Finger-Training (Prüfung am Laptop)',time:'15min'});
+}));
 const MP_WEEKS_ORIG = JSON.parse(JSON.stringify(MP_WEEKS));
 function oeHasExam(g,sem){
   for(const [k,l] of Object.entries(S.oldExams||{})){
@@ -9364,6 +9370,7 @@ function mpTypeColor(type){
   if(type==='exam') return '#d29922';
   if(type==='probe') return '#bc8cff';
   if(type==='rep') return '#56d364';
+  if(type==='type') return '#39c5cf';
   return '#8b949e';
 }
 function mpTypeBg(type){
@@ -9372,6 +9379,7 @@ function mpTypeBg(type){
   if(type==='exam') return 'rgba(210,153,34,.15)';
   if(type==='probe') return 'rgba(188,140,255,.15)';
   if(type==='rep') return 'rgba(86,211,100,.12)';
+  if(type==='type') return 'rgba(57,197,207,.13)';
   return 'rgba(139,148,158,.12)';
 }
 
@@ -9705,13 +9713,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.65
+//  DONNA JURA — GIST SYNC  v4.66
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.65';
+const DJ_VERSION = '4.66';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
