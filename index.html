@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.87</title>
+<title>⚖️ Donna Jura v4.88</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5357,6 +5357,7 @@ function setOeStep(key, i, si, val) {
   ex.done = oeDone;
   mpSyncFromTraining(key, i, oeDone, 'oe');
   mpRecomputeExamChips();
+  try{ mpEnforceSolved(); }catch(e){ console.warn(e); }
   save(); renderAll();
 }
 function oeNormSem(x){
@@ -9680,16 +9681,43 @@ function mpKeepDoneSteps(s,id,doneSt,date){
 // Dauerhafte Regeln (laufen bei jedem Start und nach jedem Sync):
 // 1) Prüfungs-Einträge mit erledigten Schritten bleiben am Lösungstag (S.mpSolvedDay), als erledigt, mit Originalnamen
 // 2) automatisch erzeugte Teil-Einträge (fehlende Schritte) liegen nicht auf Arbeitstagen
+const MP_ORIG_EXAM_DAY={"mp120501":"2026-12-04","mp120603":"2026-12-04","mp120604":"2026-12-06","mp121104":"2026-12-08","mp121202":"2026-12-08","mp121304":"2026-12-09"};
 function mpEnforceSolved(){
   const s=mpState(); let ch=false; const t0=ds(new Date());
   const statics={}; Object.values(MP_WEEKS_ORIG).forEach(w=>w.days.forEach(d=>d.tasks.forEach(t=>statics[t.id]={t,date:d.date})));
+  // Jede Prüfung mit teilweise erledigten Schritten: Haupteintrag → Lösungstag, Rest-Eintrag mit den fehlenden Schritten
+  const toPlan=[];
+  { const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date})))),...(S.mpExtraTasks||[]).filter(t=>!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id))).map(t=>({t,date:s.moves[t.id]||t.date}))]
+      .filter(({t})=>t.type==='exam'||t.type==='probe');
+    const linkOf=new Map(all.map(({t})=>[t.id,mpFindLinked(t.id)]));
+    for(const [k,list] of Object.entries(S.oldExams||{})) (list||[]).forEach((e,i)=>{ if(e.isExam===false) return;
+      const st=[0,1,2,3].map(j=>!!(e.steps||[])[j]); const doneSt=[0,1,2,3].filter(j=>st[j]), miss=[0,1,2,3].filter(j=>!st[j]);
+      if(!doneSt.length||!miss.length) return;
+      const linked=all.filter(({t})=>{ const l=linkOf.get(t.id); return l&&l.type==='oe'&&l.key===k&&l.idx===i; });
+      const isRest=t=>Array.isArray(t.steps);
+      const mains=linked.filter(({t})=>!isRest(t)&&!(mpChipSteps(t.id).length===1&&mpChipSteps(t.id)[0]===3&&!(S.mpStepsOv||{})[t.id]));
+      if(!mains.length) return;
+      const main=mains.find(({t})=>(S.mpSolvedDay||{})[t.id])||mains.slice().sort((a,b)=>a.date.localeCompare(b.date))[0];
+      S.mpSolvedDay=S.mpSolvedDay||{};
+      if(!S.mpSolvedDay[main.t.id]){
+        const c=[...(e.stepsAt||[]).filter(Boolean),...(e.sessions||[]).map(x=>x&&x.date)].filter(x=>x&&x<=t0).sort();
+        const o=MP_ORIG_EXAM_DAY[main.t.id];
+        S.mpSolvedDay[main.t.id]=c[0]||(o&&o<=t0?o:null)||(main.date<=t0?main.date:t0); ch=true; }
+      // Rest-Eintrag: Schritte/Name an die noch fehlenden Schritte anpassen oder neu einplanen
+      const rest=linked.filter(({t})=>isRest(t)&&!s.done[t.id]);
+      if(rest.length){ const r=rest[0].t; const b=String(mpChipLabel(main.t)).replace(/\s+(korr|S3\+4|S3|S2–4|S\d(\+\d)*)$/,'')+' '+mpStepTag(miss);
+        if(String(r.steps)!==String(miss)){ r.steps=miss; ch=true; }
+        if(r.badge!==b){ r.badge=b; r.text=(e.text||b)+' – '+mpStepWhat(miss); ch=true; } }
+      else toPlan.push({k,i});
+    });
+  }
   for(const [id,day] of Object.entries(S.mpSolvedDay||{})){
     const base=statics[id]?statics[id].t:(S.mpExtraTasks||[]).find(t=>t.id===id); if(!base) continue;
     const lk=_mpLinkedExam(id); if(!lk) continue;
     const doneSt=[0,1,2,3].filter(j=>(lk.ex.steps||[])[j]); if(!doneSt.length) continue;
     if((s.moves[id]||(statics[id]?statics[id].date:base.date))!==day){ s.moves[id]=day; ch=true; }
     if(!s.done[id]){ s.done[id]=true; s.doneAt=s.doneAt||{}; s.doneAt[id]=day; ch=true; }
-    S.mpStepsOv=S.mpStepsOv||{}; if(String(S.mpStepsOv[id])!==String(doneSt)){ S.mpStepsOv[id]=doneSt; ch=true; }
+    S.mpStepsOv=S.mpStepsOv||{}; if(doneSt.length<4&&String(S.mpStepsOv[id])!==String(doneSt)){ S.mpStepsOv[id]=doneSt; ch=true; }
     const r=S.mpRenames&&S.mpRenames[id];
     if(r&&(r.badge||'')!==(base.badge||'')&&/\s(korr|S3\+4|S3|S2–4|S\d(\+\d)*)$/.test(r.badge||'')){ S.mpRenames[id]={...r,badge:base.badge||'',text:base.text||''}; ch=true; }
   }
@@ -9700,6 +9728,7 @@ function mpEnforceSolved(){
     if(d0<=t0||mpPlanCap(d0,'exam')>0) return;
     const x=new Date(d0+'T12:00:00'); for(let i=0;i<30;i++){ x.setDate(x.getDate()+1); const k=ds(x); if((load[k]||0)<mpPlanCap(k,'exam')){ load[d0]--; load[k]=(load[k]||0)+1; s.moves[t.id]=k; ch=true; break; } } });
   if(ch){ mpSave(s); save(); }
+  if(toPlan.length&&!window._mpEnforcing){ window._mpEnforcing=true; try{ toPlan.forEach(o=>{ if(mpPlanOpenExams(true,o).some(l=>/^＋/.test(l))) ch=true; }); } finally{ window._mpEnforcing=false; } }
   return ch;
 }
 // Prüfungen mit offenen Schritten einplanen: überfällige Einträge nach vorne, fehlende neu
@@ -10155,13 +10184,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.87
+//  DONNA JURA — GIST SYNC  v4.88
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.87';
+const DJ_VERSION = '4.88';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
