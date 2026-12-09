@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.76</title>
+<title>⚖️ Donna Jura v4.77</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -3018,24 +3018,36 @@ function rollover() {
   save();
 }
 
-function updateStreak() {
-  const today = ds(new Date());
-  if(S.lastStudyDate === today) return;
-  // Check if yesterday or any recent skipped days were free/work days (excused)
-  // Walk back from yesterday until we find a real study day or an unexcused gap
-  let checkDate = new Date(Date.now() - 86400000); // yesterday
-  let excusedGap = true;
-  for(let i=0; i<14; i++) { // look back up to 14 days
-    const d = ds(checkDate);
-    const type = S.calDays?.[d];
-    if(d === S.lastStudyDate) { break; } // found last study day — no gap
-    if(!type || type === '') { excusedGap = false; break; } // unexcused day found
-    // free/half/work = excused
-    checkDate = new Date(checkDate.getTime() - 86400000);
+// Streak = aufeinanderfolgende Lerntage, berechnet aus den echten Daten
+// (Pomodoros/Stoppuhr, im Masterplan abgehakt, erledigte Aufgaben).
+// Arbeitstage (Mo + Do, 💼 im Masterplan) sowie Frei/Halb/Arbeit im Kalender unterbrechen den Streak nicht.
+function studyActiveDays(){
+  const set=new Set();
+  (S.pomodoros||[]).forEach(p=>{ if(p&&p.date&&(p.mins||0)>0) set.add(p.date); });
+  try{ Object.values(mpState().doneAt||{}).forEach(d=>d&&set.add(d)); }catch(e){}
+  const walk=l=>(l||[]).forEach(t=>{ if(t.done&&t.completedDate) set.add(t.completedDate); walk(t.subtasks); });
+  walk(S.todos);
+  return set;
+}
+function streakExcused(dstr){
+  const t=S.calDays?.[dstr]; if(t==='work'||t==='free'||t==='half') return true;
+  const wd=new Date(dstr+'T12:00:00').getDay(); if(wd===1||wd===4) return true; // Mo + Do = Arbeitstage
+  try{ return mpGetTasksForDay(dstr).some(x=>x.type==='fixed'&&String(x.badge||'').includes('💼')); }catch(e){ return false; }
+}
+function computeStreak(){
+  const act=studyActiveDays(); let n=0; const d=new Date();
+  for(let i=0;i<400;i++){
+    const k=ds(d);
+    if(act.has(k)) n++;
+    else if(i===0 || streakExcused(k)) { /* heute noch offen bzw. Arbeitstag: unterbricht nicht */ }
+    else break;
+    d.setDate(d.getDate()-1);
   }
-  if(S.lastStudyDate && excusedGap) S.streak = (S.streak||0) + 1; // gap was excused
-  else if(!S.lastStudyDate || !excusedGap) S.streak = S.lastStudyDate ? 1 : (S.streak||0) + 1;
-  S.lastStudyDate = today;
+  return n;
+}
+function updateStreak() {
+  S.streak = computeStreak();
+  S.lastStudyDate = ds(new Date());
   save();
 }
 
@@ -3235,7 +3247,7 @@ function renderDashboard() {
   const totalH = Math.floor((S.totalMinutes||0)/60);
   const totalM = (S.totalMinutes||0)%60;
   const pomoToday = (S.pomodoros||[]).filter(p=>p.date===ds(today)).reduce((a,p)=>a+p.mins,0);
-  const streak = S.streak||1;
+  const streak = computeStreak();
 
   // Spaced-Repetition-Hinweise im Dashboard ausgeblendet (für diese Prüfung wenig Nutzen).
   // Für ein späteres Semester wieder einschalten: S.dashShowRep = true
@@ -7576,7 +7588,7 @@ function renderStatsUebersicht(){
   const studyPct = Math.round(studyDayCount / Math.max(1, weekdayCount) * 100);
 
   // Streak
-  const streak = S.streak||0;
+  const streak = computeStreak();
   const avgPerDay = studyDayCount>0 ? Math.round((S.totalMinutes||0)/studyDayCount) : 0;
 
   return `<div>
@@ -7690,7 +7702,7 @@ function renderStatsUebersicht(){
   </div>`;
 }
 function renderStatsFach(){const bySubj={};(S.pomodoros||[]).forEach(p=>{bySubj[p.subject]=(bySubj[p.subject]||0)+p.mins;});const sorted=Object.entries(bySubj).sort((a,b)=>b[1]-a[1]);const maxM=sorted.length?sorted[0][1]:1;return `<div class="card"><h3>Zeitaufwand pro Fach</h3>${sorted.length?sorted.map(([id,mins])=>{const s=SUBJECTS[id]||{name:id,tc:'var(--accent)'};const h=Math.floor(mins/60),m=mins%60;return `<div class="bar-chart-row"><div class="bar-chart-label">${s.name}</div><div class="bar-chart-bar"><div class="bar-chart-fill" style="width:${mins/maxM*100}%;background:${s.tc}"></div></div><div class="bar-chart-val">${h?h+'h ':''}${m}m</div></div>`;}).join(''):'<div class="muted">Noch keine Pomodoros.</div>'}</div>`;}
-function renderStatsAnalyse(){const allTopics=Object.keys(S.topics).reduce((a,id)=>{const p=topicPct(id);return{done:a.done+p.done,total:a.total+p.total}},{done:0,total:0});const feynComplete=Object.keys(FEYNMAN_QS).filter(id=>(S.feynman[id]||[]).every(Boolean)).length;const repComplete=Object.values(S.repSchedule).filter(r=>r.r30).length;return `<div class="grid2"><div class="card"><h3>🔥 Streak</h3><div class="stat-val" style="color:var(--warn)">${S.streak||1}</div></div><div class="card"><h3>📊 Fortschritt</h3><div class="stat-val" style="color:var(--accent)">${Math.round(allTopics.done/allTopics.total*100)}%</div></div><div class="card"><h3>🧠 Feynman</h3><div class="stat-val" style="color:var(--purple)">${feynComplete}/${Object.keys(FEYNMAN_QS).length}</div></div><div class="card"><h3>🔁 REP +30</h3><div class="stat-val" style="color:var(--accent2)">${repComplete}</div></div></div>`;}
+function renderStatsAnalyse(){const allTopics=Object.keys(S.topics).reduce((a,id)=>{const p=topicPct(id);return{done:a.done+p.done,total:a.total+p.total}},{done:0,total:0});const feynComplete=Object.keys(FEYNMAN_QS).filter(id=>(S.feynman[id]||[]).every(Boolean)).length;const repComplete=Object.values(S.repSchedule).filter(r=>r.r30).length;return `<div class="grid2"><div class="card"><h3>🔥 Streak</h3><div class="stat-val" style="color:var(--warn)">${computeStreak()}</div></div><div class="card"><h3>📊 Fortschritt</h3><div class="stat-val" style="color:var(--accent)">${Math.round(allTopics.done/allTopics.total*100)}%</div></div><div class="card"><h3>🧠 Feynman</h3><div class="stat-val" style="color:var(--purple)">${feynComplete}/${Object.keys(FEYNMAN_QS).length}</div></div><div class="card"><h3>🔁 REP +30</h3><div class="stat-val" style="color:var(--accent2)">${repComplete}</div></div></div>`;}
 function renderStatsFeynman(){return `<div>${Object.keys(FEYNMAN_QS).map(id=>{const s=SUBJECTS[id];if(!s)return '';const f=S.feynman[id]||[false,false,false];const done=f.filter(Boolean).length;const p=topicPct(id);return `<div class="card" style="margin-bottom:8px"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span class="subj-pill" style="background:${s.bg};color:${s.tc}">${s.name}</span><span class="badge ${done===3?'badge-green':done>0?'badge-orange':'badge-red'}">${done}/3</span>${p.pct===0?'<span class="muted">Noch nicht begonnen</span>':''}</div>${FEYNMAN_QS[id].map((q,i)=>`<div style="display:flex;gap:6px;align-items:center;font-size:12px;padding:2px 0"><span>${f[i]?'✅':'⬜'}</span><span style="${f[i]?'color:var(--text2);text-decoration:line-through':''}">${q}</span></div>`).join('')}</div>`;}).join('')}</div>`;}
 function renderStatsTagebuch(){return `<div><div class="quick-add-bar" style="margin-bottom:12px"><textarea id="diary-input" placeholder="Tagebucheintrag…" rows="2" style="flex:1;resize:none"></textarea><button class="btn btn-primary" onclick="addDiaryEntry()">+</button></div>${(S.diary||[]).slice().reverse().map(e=>`<div class="card" style="margin-bottom:8px"><div class="muted" style="margin-bottom:4px;font-size:11px">${e.date}</div><div style="font-size:13px">${e.text}</div></div>`).join('')}${!(S.diary||[]).length?'<div class="muted" style="text-align:center;padding:20px">Noch keine Einträge.</div>':''}</div>`;}
 function addDiaryEntry(){const inp=document.getElementById('diary-input');const text=inp.value.trim();if(!text)return;S.diary=S.diary||[];S.diary.push({date:new Date().toLocaleString('de-CH'),text});inp.value='';save();renderAll();}
@@ -7828,7 +7840,7 @@ function openDayEnd(targetDate){
 
   // Donna mood & quote based on performance
   const allTopics = (()=>{let done=0,total=0;Object.keys(SUBJECTS).forEach(id=>{if(SUBJECTS[id].group==='pr'||SUBJECTS[id].group==='oeff'){const stages=S.stages&&S.stages[id]?Object.values(S.stages[id]):[];total+=stages.length;done+=stages.filter(s=>s).length;}});return{done,total};})();
-  const streak = S.streak||1;
+  const streak = computeStreak();
   const score = (totalDone*20) + Math.min(minsToday/3, 80) + (streak>3?20:0);
 
   let donnaMood, donnaQuote;
@@ -9811,13 +9823,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.76
+//  DONNA JURA — GIST SYNC  v4.77
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.76';
+const DJ_VERSION = '4.77';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
