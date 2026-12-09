@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.73</title>
+<title>⚖️ Donna Jura v4.74</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9362,9 +9362,7 @@ function mpDoneOnDay(date){ const da=mpState().doneAt||{}; return Object.values(
 function mpRateDot(date){
   const r=(S.mpDayRating||{})[date], m=MP_RATE[r];
   return `<span onclick="event.stopPropagation();mpRatePick('${date}',this)" title="${m?'Tag: '+m.l+' – ändern':'Tagesabschluss: wie lief der Lerntag?'}"
-    style="width:11px;height:11px;border-radius:50%;flex-shrink:0;cursor:pointer;box-sizing:border-box;${m?`background:${m.c};box-shadow:0 0 6px ${m.c}88`:'border:1.5px dashed rgba(255,255,255,.3)'}"></span>`
-    + (date<=ds(new Date()) ? `<span onclick="event.stopPropagation();openDayEnd('${date}')" title="Tagesabschluss ${date.slice(8,10)}.${date.slice(5,7)}. öffnen"
-    style="font-size:10px;line-height:1;cursor:pointer;opacity:.55;flex-shrink:0" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.55">🌙</span>` : '');
+    style="width:11px;height:11px;border-radius:50%;flex-shrink:0;cursor:pointer;box-sizing:border-box;${m?`background:${m.c};box-shadow:0 0 6px ${m.c}88`:'border:1.5px dashed rgba(255,255,255,.3)'}"></span>`;
 }
 function mpRatePick(date,el){
   document.getElementById('mp-rate-pop')?.remove();
@@ -9743,13 +9741,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.73
+//  DONNA JURA — GIST SYNC  v4.74
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.73';
+const DJ_VERSION = '4.74';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
