@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.86</title>
+<title>⚖️ Donna Jura v4.87</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -8528,6 +8528,7 @@ function diagTopics() {
 // MASTERPLAN — Lernkalender HS 2026
 // ============================================================
 
+const MP_EX_LAST='2026-12-20'; // Übungen (lösen/korr) nur bis 20.12. – danach Fokus Prüfungen
 const MP_WEEKS = {
   kw46:{label:'KW46',title:'9.–15. Nov',note:'PR F9 HS26 + FS26 F1–F4 · Öff HS26 Korr',days:[
     {date:'2026-11-09',label:'Mo 9.11',tasks:[
@@ -8840,7 +8841,12 @@ function mpState(){
   if(!s.doneAt||typeof s.doneAt!=='object') s.doneAt={};   // id → Datum (YYYY-MM-DD) des Abhakens
   return s;
 }
-function mpSave(s){try{localStorage.setItem('donna_mp_v1',JSON.stringify(s));}catch(e){}}
+// movesAt: Zeitstempel je Verschiebung → beim Sync gewinnt die neuere Verschiebung (nicht automatisch der Gist)
+function mpSave(s){try{
+  let old={}; try{ old=JSON.parse(localStorage.getItem('donna_mp_v1')||'{}')||{}; }catch(e){}
+  const om=old.moves||{}, nm=s.moves||{}; s.movesAt=Object.assign({}, old.movesAt||{}, s.movesAt||{}); const now=Date.now();
+  new Set([...Object.keys(om),...Object.keys(nm)]).forEach(id=>{ if(om[id]!==nm[id]) s.movesAt[id]=now; });
+  localStorage.setItem('donna_mp_v1',JSON.stringify(s));}catch(e){}}
 
 function mpGetTasksForDay(dateStr){
   const s=mpState();
@@ -9411,18 +9417,32 @@ try{ if(!S._mpExamSplit2){ S._mpExamSplit2=true; const s=mpState(), t0=ds(new Da
   if(n) setTimeout(()=>{ try{ window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExams(true); window._mpPlanBatch=false; save(); renderAll();
     mpShowPlanResult(r.length?r:['Erledigte Schritte sind zurück am Tag, an dem du sie gelöst hast.'],'↩ Erledigte Prüfungsschritte zurück am Lösungstag'); }catch(e){ console.warn(e); } },9500);
 } }catch(e){ console.warn(e); }
+// Einmalig (v4.87): Lösungstage festhalten – danach setzt mpEnforceSolved sie dauerhaft durch
+try{ if(!S._mpSolvedSeed1){ S._mpSolvedSeed1=true; S.mpSolvedDay=S.mpSolvedDay||{};
+  const orig={"mp120501":"2026-12-04","mp120603":"2026-12-04","mp120604":"2026-12-06","mp121104":"2026-12-08","mp121202":"2026-12-08","mp121304":"2026-12-09"};
+  const statics={}; Object.values(MP_WEEKS_ORIG).forEach(w=>w.days.forEach(d=>d.tasks.forEach(t=>statics[t.id]={t,date:d.date})));
+  const t0=ds(new Date()), s=mpState();
+  [...Object.keys(statics).filter(id=>statics[id].t.type==='exam'),...(S.mpExtraTasks||[]).filter(t=>t.type==='exam'&&!Array.isArray(t.steps)).map(t=>t.id)].forEach(id=>{
+    if(S.mpSolvedDay[id]) return; const lk=_mpLinkedExam(id); if(!lk) return;
+    const st=[0,1,2,3].map(j=>!!(lk.ex.steps||[])[j]); if(!st.some(Boolean)||st.every(Boolean)) return;
+    const sess=(lk.ex.sessions||[]).map(x=>x.date).filter(x=>x&&x<=t0).sort();
+    const day=orig[id]||sess[0]||(S.mpStepsOv&&S.mpStepsOv[id]&&s.doneAt&&s.doneAt[id]); if(!day||day>t0) return;
+    S.mpSolvedDay[id]=day; });
+  save(); } }catch(e){ console.warn(e); }
+try{ mpEnforceSolved(); }catch(e){ console.warn(e); }
 // Einmalig: verschobene/automatisch eingeplante Übungs- und Prüfungseinträge von Arbeitstagen (Mo/Do) wegnehmen
-try{ if(!S._mpWorkdayFix1){ S._mpWorkdayFix1=true; const s=mpState(), t0=ds(new Date());
+try{ if(!S._mpWorkdayFix2){ S._mpWorkdayFix2=true; S._mpWorkdayFix1=true; const s=mpState(), t0=ds(new Date());
   const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date,ex:false})))),...(S.mpExtraTasks||[]).map(t=>({t,date:s.moves[t.id]||t.date,ex:true}))];
   const kindOf=t=>t.type==='exam'?'exam':(t.type==='pr'||t.type==='oeff')?'ex':null;
   const bad=all.filter(({t,date,ex})=>kindOf(t)&&!s.done[t.id]&&date>t0&&(s.moves[t.id]||ex)&&!/class/i.test(mpChipLabel(t))&&mpPlanCap(date,kindOf(t))===0&&date!=='2027-01-08'&&date!=='2027-01-11');
   const badIds=new Set(bad.map(b=>b.t.id)); const load={ex:{},exam:{}};
   all.forEach(({t,date})=>{ const k=kindOf(t); if(k&&!s.done[t.id]&&!badIds.has(t.id)) load[k][date]=(load[k][date]||0)+1; });
   const isPR=t=>/\bPR\b/i.test(mpChipLabel(t)); const out=[];
-  bad.sort((a,b)=>a.date.localeCompare(b.date)).forEach(({t,date})=>{ const k=kindOf(t), last=isPR(t)?'2027-01-10':'2027-01-07';
+  const capW=(x,k)=>{ const c=mpPlanCap(x,k); return k==='ex'&&c>0?6:c; };
+  bad.sort((a,b)=>a.date.localeCompare(b.date)).forEach(({t,date})=>{ const k=kindOf(t), last=k==='ex'?MP_EX_LAST:isPR(t)?'2027-01-10':'2027-01-07';
     const d=new Date(date+'T12:00:00'); let nd=null;
-    for(let i=0;i<40&&!nd;i++){ d.setDate(d.getDate()+1); const x=ds(d); if(x>last) break; if((load[k][x]||0)<mpPlanCap(x,k)) nd=x; }
-    if(!nd){ const b=new Date(date+'T12:00:00'); for(let i=0;i<5&&!nd;i++){ b.setDate(b.getDate()-1); const x=ds(b); if(x>t0&&(load[k][x]||0)<mpPlanCap(x,k)) nd=x; } }
+    for(let i=0;i<40&&!nd;i++){ d.setDate(d.getDate()+1); const x=ds(d); if(x>last) break; if((load[k][x]||0)<capW(x,k)) nd=x; }
+    if(!nd){ const b=new Date(date+'T12:00:00'); for(let i=0;i<10&&!nd;i++){ b.setDate(b.getDate()-1); const x=ds(b); if(x>t0&&(load[k][x]||0)<capW(x,k)) nd=x; } }
     if(!nd) return; load[k][nd]=(load[k][nd]||0)+1; s.moves[t.id]=nd; out.push(`↪ ${mpChipLabel(t)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); });
   mpSave(s); save(); window._mpWorkdayFix=out;
   if(out.length) setTimeout(()=>{ S.mpLastPlan={date:t0,ids:bad.filter(b=>s.moves[b.t.id]!==b.date).map(b=>b.t.id)}; save(); renderAll(); mpShowPlanResult(out,'💼 Von Arbeitstagen (Mo/Do) weggenommen'); },1500);
@@ -9567,7 +9587,6 @@ function mpRateSummary(){
 // ── Offene Übungsschritte automatisch in die nächsten Tage einplanen ──
 // Überfällige, nicht erledigte Übungs-Einträge werden nach vorne verschoben; was dann noch fehlt, wird neu eingeplant.
 // Übungen (lösen/korr) nur bis 20.12. – danach Fokus Prüfungen.
-const MP_EX_LAST='2026-12-20';
 function mpPlanOpenExercises(silent,only){
   // Pro Tag so viele Übungsschritte wie nötig, damit alles bis 20.12. passt – gleichmässig verteilt
   let c=3; while(c<12&&mpPlanOpenExercises_(true,only,{cap:c,dry:true}).overflow>0) c++;
@@ -9655,7 +9674,33 @@ function mpStepWhat(miss){ const k=miss.join(); return k==='3'?'korr + Gesetz (S
 // Prüfungs-Eintrag zeigt nur noch die erledigten Schritte und gilt an seinem Tag als erledigt
 function mpKeepDoneSteps(s,id,doneSt,date){
   S.mpStepsOv=S.mpStepsOv||{}; S.mpStepsOv[id]=doneSt;
+  if(doneSt.length<4){ S.mpSolvedDay=S.mpSolvedDay||{}; S.mpSolvedDay[id]=date; }
   s.done[id]=true; s.doneAt=s.doneAt||{}; s.doneAt[id]=s.doneAt[id]||date;
+}
+// Dauerhafte Regeln (laufen bei jedem Start und nach jedem Sync):
+// 1) Prüfungs-Einträge mit erledigten Schritten bleiben am Lösungstag (S.mpSolvedDay), als erledigt, mit Originalnamen
+// 2) automatisch erzeugte Teil-Einträge (fehlende Schritte) liegen nicht auf Arbeitstagen
+function mpEnforceSolved(){
+  const s=mpState(); let ch=false; const t0=ds(new Date());
+  const statics={}; Object.values(MP_WEEKS_ORIG).forEach(w=>w.days.forEach(d=>d.tasks.forEach(t=>statics[t.id]={t,date:d.date})));
+  for(const [id,day] of Object.entries(S.mpSolvedDay||{})){
+    const base=statics[id]?statics[id].t:(S.mpExtraTasks||[]).find(t=>t.id===id); if(!base) continue;
+    const lk=_mpLinkedExam(id); if(!lk) continue;
+    const doneSt=[0,1,2,3].filter(j=>(lk.ex.steps||[])[j]); if(!doneSt.length) continue;
+    if((s.moves[id]||(statics[id]?statics[id].date:base.date))!==day){ s.moves[id]=day; ch=true; }
+    if(!s.done[id]){ s.done[id]=true; s.doneAt=s.doneAt||{}; s.doneAt[id]=day; ch=true; }
+    S.mpStepsOv=S.mpStepsOv||{}; if(String(S.mpStepsOv[id])!==String(doneSt)){ S.mpStepsOv[id]=doneSt; ch=true; }
+    const r=S.mpRenames&&S.mpRenames[id];
+    if(r&&(r.badge||'')!==(base.badge||'')&&/\s(korr|S3\+4|S3|S2–4|S\d(\+\d)*)$/.test(r.badge||'')){ S.mpRenames[id]={...r,badge:base.badge||'',text:base.text||''}; ch=true; }
+  }
+  // Teil-Einträge (mit eigenen Schritten) nicht auf Arbeitstagen
+  const load={}; const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date})))),...(S.mpExtraTasks||[]).map(t=>({t,date:s.moves[t.id]||t.date}))];
+  all.forEach(({t,date})=>{ if(t.type==='exam'&&!s.done[t.id]) load[date]=(load[date]||0)+1; });
+  (S.mpExtraTasks||[]).forEach(t=>{ if(t.type!=='exam'||!Array.isArray(t.steps)||s.done[t.id]) return; const d0=s.moves[t.id]||t.date;
+    if(d0<=t0||mpPlanCap(d0,'exam')>0) return;
+    const x=new Date(d0+'T12:00:00'); for(let i=0;i<30;i++){ x.setDate(x.getDate()+1); const k=ds(x); if((load[k]||0)<mpPlanCap(k,'exam')){ load[d0]--; load[k]=(load[k]||0)+1; s.moves[t.id]=k; ch=true; break; } } });
+  if(ch){ mpSave(s); save(); }
+  return ch;
 }
 // Prüfungen mit offenen Schritten einplanen: überfällige Einträge nach vorne, fehlende neu
 function mpPlanOpenExams(silent,only){
@@ -10110,13 +10155,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.86
+//  DONNA JURA — GIST SYNC  v4.87
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.86';
+const DJ_VERSION = '4.87';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
@@ -10189,6 +10234,19 @@ function _gHeaders(etag){
 // ── Merge-Logik ──────────────────────────────────────────────────
 // Merge two states: field-by-field, newest timestamp wins.
 // Arrays (pomodoros, exercises, etc.): union by stable key, newest ts wins per item.
+// Verschiebungen zusammenführen: pro Eintrag gewinnt die neuere (movesAt); ohne Zeitstempel der Gist
+function _mpMergeMoves(L,R){
+  const lm=L.moves||{}, rm=R.moves||{}, la=L.movesAt||{}, ra=R.movesAt||{}, out={};
+  new Set([...Object.keys(lm),...Object.keys(rm)]).forEach(id=>{
+    const useLocal = (la[id]||0) > (ra[id]||0) || !(id in rm);
+    const v = useLocal ? lm[id] : rm[id];
+    if(v!==undefined) out[id]=v;
+    else if(!useLocal && (ra[id]||0)>0 && id in lm && !(id in rm)) {}
+  });
+  // lokal gelöschte Verschiebung (neuer als remote) bleibt gelöscht
+  Object.keys(out).forEach(id=>{ if(!(id in lm) && (la[id]||0)>(ra[id]||0)) delete out[id]; });
+  return out;
+}
 function _gMerge(local, remote){
   if(!remote || typeof remote !== 'object') return local;
   if(!local  || typeof local  !== 'object') return remote;
@@ -10353,7 +10411,7 @@ async function gistPullNow(force){
     const mergedState = _gMerge(S, remoteState);
     S = mergedState;
     // Nur hochladen, wenn dieses Gerät wirklich etwas hat, das im Gist fehlt
-    const _needPush = _gContentSig(mergedState)!==_gContentSig(remoteState);
+    let _needPush = _gContentSig(mergedState)!==_gContentSig(remoteState);
 
     // Merge MP state
     if(remote.mpState){
@@ -10361,7 +10419,7 @@ async function gistPullNow(force){
         const localMp  = JSON.parse(localStorage.getItem('donna_mp_v1')||'{}');
         const remoteMp = remote.mpState;
         // MP done flags: union (once checked, stays checked)
-        const mergedMp = Object.assign({}, localMp, remoteMp, { done: Object.assign({}, remoteMp.done||{}, localMp.done||{}), moves: Object.assign({}, localMp.moves||{}, remoteMp.moves||{}), doneAt: Object.assign({}, remoteMp.doneAt||{}, localMp.doneAt||{}) });
+        const mergedMp = Object.assign({}, localMp, remoteMp, { done: Object.assign({}, remoteMp.done||{}, localMp.done||{}), moves: _mpMergeMoves(localMp, remoteMp), movesAt: Object.assign({}, remoteMp.movesAt||{}, localMp.movesAt||{}), doneAt: Object.assign({}, remoteMp.doneAt||{}, localMp.doneAt||{}) });
         // Newest timestamp wins per chip
         if(localMp.done && remoteMp.done){
           for(const id of Object.keys(remoteMp.done)){
@@ -10371,6 +10429,8 @@ async function gistPullNow(force){
         localStorage.setItem('donna_mp_v1', JSON.stringify(mergedMp));
       }catch(e){}
     }
+    // Lösungstage der Prüfungen + Arbeitstag-Regel nach jedem Sync erneut durchsetzen (sonst überschreibt ein älterer Gist-Stand sie)
+    try{ if(mpEnforceSolved()) _needPush=true; }catch(e){ console.warn(e); }
 
     // Don't re-render if an input is focused
     const active = document.activeElement;
