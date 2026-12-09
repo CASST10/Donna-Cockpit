@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.77</title>
+<title>⚖️ Donna Jura v4.78</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -3294,8 +3294,14 @@ function renderDashboard() {
   const qArr = quotes[mood];
   const donnaQuote = qArr[Math.floor(Date.now()/86400000) % qArr.length];
   // Next recommended action
+  // Masterplan von heute für Donnas Briefing
+  const _mpS=mpState(), _mpT=mpGetTasksForDay(ds(new Date())).filter(t=>!t.locked&&t.type!=='fixed'&&!(S.mpRenames&&S.mpRenames[t.id]&&S.mpRenames[t.id].hidden));
+  const _mpOpen=_mpT.filter(t=>!mpIsDoneShown(t,_mpS)), _mpDone=_mpT.length-_mpOpen.length;
+  const _mpTxt=t=>((S.mpRenames||{})[t.id]||{}).text||t.text||t.badge||'';
   let nextAction = '';
-  if(repDue.length) nextAction = `REP jetzt erledigen: <strong>${SUBJECTS[repDue[0]].name}</strong>`;
+  if(_mpOpen.length) nextAction = `Als Nächstes: <strong>${_mpTxt(_mpOpen[0])}</strong>`;
+  else if(_mpT.length) nextAction = `Masterplan heute erledigt ✓ — <strong>${_mpDone}/${_mpT.length}</strong>`;
+  else if(repDue.length) nextAction = `REP jetzt erledigen: <strong>${SUBJECTS[repDue[0]].name}</strong>`;
   else if(kwEntry) nextAction = `KW ${kwNow}: <strong>${kwEntry.content}</strong>`;
   else if(feynPending.length) nextAction = `Feynman: <strong>${SUBJECTS[feynPending[0]]?.name}</strong>`;
 
@@ -3357,8 +3363,13 @@ function renderDashboard() {
       <div style="font-size:12px;font-weight:800;letter-spacing:2px;color:${repDue.length?'var(--danger)':'#7a4a20'};margin-bottom:5px">
         ${repDue.length ? "⚠ DONNA'S BRIEFING — SOFORT" : "📋 DONNA'S BRIEFING"}
       </div>
-      ${repDue.length ? repDue.map(id=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;padding:5px 7px;background:rgba(248,81,73,.06);border-radius:5px;cursor:pointer" onclick="switchTab('training')"><span style="width:5px;height:5px;border-radius:50%;background:var(--danger);flex-shrink:0"></span><span style="font-size:14px;flex:1">${SUBJECTS[id].name}</span><span style="font-size:12px;color:var(--danger)">REP →</span></div>`).join('') : (S.dashShowRep?'<div style="font-size:14px;color:var(--accent2);padding:2px 0">No overdue REPs. Donna nods.</div>':'')}
-      ${feynPending.slice(0,2).map(id=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;padding:4px 7px;background:rgba(188,140,255,.06);border-radius:5px;cursor:pointer" onclick="switchTab('training')"><span style="width:5px;height:5px;border-radius:50%;background:var(--purple);flex-shrink:0"></span><span style="font-size:14px;flex:1">${SUBJECTS[id]?.name}</span><span style="font-size:12px;color:var(--purple)">Feynman →</span></div>`).join('')}
+      <div style="font-size:11px;color:#a8794a;margin:-2px 0 5px">🗺 Heute im Masterplan · ${_mpDone}/${_mpT.length} erledigt</div>
+      ${_mpT.length?[..._mpOpen,..._mpT.filter(t=>mpIsDoneShown(t,_mpS))].map(t=>{const d=mpIsDoneShown(t,_mpS),c=mpTypeColor(t.type);return `<div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;padding:4px 7px;background:${d?'transparent':mpTypeBg(t.type)};border-radius:5px;${d?'opacity:.45':''}">
+        <span onclick="mpToggleDone('${t.id}')" title="Abhaken" style="width:13px;height:13px;border-radius:3px;border:1.5px solid ${c};flex-shrink:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#000;background:${d?c:'transparent'}">${d?'✓':''}</span>
+        <span style="font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${d?'text-decoration:line-through;':''}">${_mpTxt(t)}</span>
+        ${t.time?`<span style="font-size:10px;color:var(--text2);flex-shrink:0">${t.time}</span>`:''}
+      </div>`;}).join(''):'<div style="font-size:13px;color:var(--text2);padding:2px 0">Heute ist nichts im Masterplan eingeplant.</div>'}
+      <div onclick="switchTab('masterplan')" style="font-size:11px;color:#c17a3a;cursor:pointer;margin-top:3px">Masterplan öffnen →</div>
     </div>
     <div style="background:var(--bg2);border:1px solid #c17a3a44;border-radius:10px;padding:7px 10px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
@@ -9823,13 +9834,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.77
+//  DONNA JURA — GIST SYNC  v4.78
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.77';
+const DJ_VERSION = '4.78';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
