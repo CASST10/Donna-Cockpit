@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.80</title>
+<title>⚖️ Donna Jura v4.81</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -4884,6 +4884,7 @@ function renderExerciseList(group) {
                     ${[0,1,2,3].map(si=>`<td style="padding:4px 6px;text-align:center">${stepCircle(ex.steps&&ex.steps[si],STEP_SHORT[si],key,i,si)}</td>`).join('')}
                     <td style="padding:4px 8px;text-align:center">
                       <div style="display:flex;gap:3px;justify-content:center">
+                        <button onclick="mpPlanItem('ex','${key}',${i})" title="Offene Schritte im Masterplan einplanen" style="font-size:9px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer">🗺</button>
                         <button onclick="addExToToday('${key}',${i})" title="+Heute" style="font-size:9px;padding:1px 4px;background:rgba(63,185,80,.12);border:1px solid rgba(63,185,80,.25);border-radius:3px;color:var(--accent2);cursor:pointer">+H</button>
                         <button onclick="startPomoForExercise('${key}',${i})" title="Pomodoro" style="font-size:9px;padding:1px 3px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>
                       </div>
@@ -4929,6 +4930,7 @@ function renderExerciseList(group) {
                     `}
                   <span style="font-size:9px;color:${allStepsDone?'var(--accent2)':'var(--text2)'};flex-shrink:0">✓${stepsDone2}/4</span>
                   <button onclick="toggleExSub('${key}',${i})" style="font-size:11px;background:none;border:none;color:var(--text2);cursor:pointer;padding:0 2px;line-height:1">${subOpen?'▲':'▼'}</button>
+                  <button onclick="mpPlanItem('ex','${key}',${i})" title="Offene Schritte im Masterplan einplanen" style="font-size:9px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer">🗺</button>
                   <button onclick="addExToToday('${key}',${i})" style="font-size:9px;padding:1px 4px;background:rgba(63,185,80,.12);border:1px solid rgba(63,185,80,.25);border-radius:3px;color:var(--accent2);cursor:pointer;white-space:nowrap">+H</button>
                   <button onclick="startPomoForExercise('${key}',${i})" title="Pomodoro für diese Übung starten" style="font-size:9px;padding:1px 4px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>
                   <button onclick="S.exercises['${key}'].splice(${i},1);save();renderAll()" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.3);cursor:pointer" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.3)'">✕</button>
@@ -5158,7 +5160,7 @@ function renderOldExamList(group) {
           <td style="padding:4px 8px;text-align:center">
             <div style="display:flex;gap:3px;justify-content:center">
               ${!isLoesungOnly?`<button onclick="startPomoForExam('${key}',${i})" title="Pomodoro" style="font-size:9px;padding:1px 3px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>`:''}
-              ${!isLoesungOnly?`<button onclick="event.stopPropagation();oeAddToMp('${key}')" title="Im Masterplan einplanen" style="font-size:10px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer;margin-right:3px">🗺</button>`:''}${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 2px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
+              ${!isLoesungOnly?`<button onclick="event.stopPropagation();mpPlanItem('oe','${key}',${i})" title="Offene Schritte im Masterplan einplanen" style="font-size:10px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer;margin-right:3px">🗺</button>`:''}${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 2px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
             </div>
           </td>
         </tr>`;
@@ -5270,7 +5272,7 @@ function renderOldExamList(group) {
               ${ex.sessions&&ex.sessions.length>0?`<span style="font-size:9px;color:var(--accent2)">⏱${ex.sessions.reduce((a,s)=>a+s.mins,0)}m</span>`:''}
               ${!isLoesungOnly?`<button onclick="startPomoForExam('${key}',${i})" title="Pomodoro" style="font-size:9px;padding:1px 3px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>`:''}
               <button onclick="event.stopPropagation();window['oe_edit_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('oe-edit-inp-${key}-${i}');if(el){el.focus();el.select();}},30)" title="Umbenennen" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:10px;opacity:.35;padding:0 1px" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.35'">✎</button>
-              ${!isLoesungOnly?`<button onclick="event.stopPropagation();oeAddToMp('${key}')" title="Im Masterplan einplanen" style="font-size:10px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer;margin-right:3px">🗺</button>`:''}${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 1px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
+              ${!isLoesungOnly?`<button onclick="event.stopPropagation();mpPlanItem('oe','${key}',${i})" title="Offene Schritte im Masterplan einplanen" style="font-size:10px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer;margin-right:3px">🗺</button>`:''}${!isLoesungOnly?`<button onclick="event.stopPropagation();oeDeleteExam('${key}',${i})" title="Prüfung löschen (nicht aussagekräftig) – wird auch aus dem Masterplan entfernt" style="font-size:10px;padding:1px 4px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.3);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>`:`<button onclick="S.oldExams['${key}'].splice(${i},1);save();renderAll()" title="Lösungsdatei entfernen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.35);cursor:pointer;padding:0 1px" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.35)'">✕</button>`}
             </div>
           </td>
         </tr>`;
@@ -9353,7 +9355,16 @@ try{ if(!S._prFS08FS14){ S._prFS08FS14=true; S.oldExams=S.oldExams||{};
   save(); mpApplyExamExclusions(); } }catch(e){}
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
-setTimeout(()=>{ try{ if(!S._mpPlanOpenExam1){ S._mpPlanOpenExam1=true; const r=mpPlanOpenExams(true); window._mpPlanExamSummary=r; renderAll(); if(r.length) notify('🗺 Offene Prüfungen eingeplant: '+r.length); } }catch(e){ console.warn(e); } }, 9000);
+// Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
+try{ if(!S._mpExamTag1){ S._mpExamTag1=true; const s=mpState(), t0=ds(new Date());
+  const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date})))),...(S.mpExtraTasks||[]).map(t=>({t,date:s.moves[t.id]||t.date}))];
+  all.forEach(({t,date})=>{ if(t.type!=='exam'||s.done[t.id]||date<t0||mpChipSteps(t.id).length!==4) return;
+    const lk=_mpLinkedExam(t.id); if(!lk) return; const st=[0,1,2,3].map(j=>!!(lk.ex.steps||[])[j]); if(!st.some(Boolean)||st.every(Boolean)) return;
+    const miss=st.map((v,j)=>v?null:j).filter(x=>x!=null).join(); const tag={'3':'korr','2,3':'S3+4','2':'S3','1,2,3':'S2–4'}[miss]; if(!tag) return;
+    const b=mpChipLabel(t).replace(/\s+(korr|S3\+4|S3|S2–4)$/,'')+' '+tag;
+    S.mpRenames=S.mpRenames||{}; S.mpRenames[t.id]={...(S.mpRenames[t.id]||{}),badge:b,text:(lk.ex.text||b)+' – nur offene Schritte ('+tag+')'}; });
+  save(); } }catch(e){ console.warn(e); }
+setTimeout(()=>{ try{ if(!S._mpPlanOpenExam1){ S._mpPlanOpenExam1=true; window._mpPlanBatch=true; const r=mpPlanOpenExams(true); window._mpPlanBatch=false; window._mpPlanExamSummary=r; save(); renderAll(); if(r.length) mpShowPlanResult(r,'🗺 Offene Prüfungen eingeplant'); } }catch(e){ console.warn(e); } }, 9000);
 setTimeout(()=>{ try{ if(!S._mpPlanOpenEx1){ S._mpPlanOpenEx1=true; const r=mpPlanOpenExercises(true); window._mpPlanSummary=r; renderAll(); if(r.length) notify('🗺 Offene Übungen eingeplant: '+r.length+' Einträge'); } }catch(e){ console.warn(e); } }, 8000);
 try{ if(!S._mpAddHS15PR){ S._mpAddHS15PR=true; oeAddToMp('pr_HS15','2026-12-05',true); save(); } }catch(e){}
 // Einmalig: früher im Masterplan separat abgehakte Prüfungsschritte in die Prüfungsansicht übernehmen
@@ -9491,8 +9502,8 @@ function mpRateSummary(){
 }
 // ── Offene Übungsschritte automatisch in die nächsten Tage einplanen ──
 // Überfällige, nicht erledigte Übungs-Einträge werden nach vorne verschoben; was dann noch fehlt, wird neu eingeplant.
-function mpPlanOpenExercises(silent){
-  const s=mpState(), today=ds(new Date());
+function mpPlanOpenExercises(silent,only){
+  const s=mpState(), today=ds(new Date()); const planned=[];
   const lastDay={oeff:'2027-01-06', pr:'2027-01-09'};
   const allChips=()=>{ const out=[];
     for(const wk of Object.values(MP_WEEKS)) for(const day of wk.days) for(const t of day.tasks) out.push({t, date:s.moves[t.id]||day.date});
@@ -9507,7 +9518,8 @@ function mpPlanOpenExercises(silent){
   for(const [k,list] of Object.entries(S.exercises||{})){
     const m=k.match(/^(pr|oeff)_((?:FS|HS)\d{2})$/); if(!m) continue;
     (list||[]).forEach((e,i)=>{ const st=[0,1,2,3].map(j=>!!(e.steps||[])[j]); if(st.every(Boolean)) return;
-      const n=fallNo(list,i); if(n==null) return; if(m[1]==='oeff'&&n===9) return; // Öff F9 = Probeprüfung
+      if(only&&(only.k!==k||only.i!==i)) return;
+      const n=fallNo(list,i); if(n==null) return; if(m[1]==='oeff'&&n===9&&!only) return; // Öff F9 = Probeprüfung
       open.push({k,i,g:m[1],sem:m[2],n,st,text:(e.text||'').replace(/^\s*F(?:all)?\s*\d+\s*[:;.\-–]?\s*/i,'')}); });
   }
   // Kapazität je Tag (Übungs-Einträge)
@@ -9536,24 +9548,25 @@ function mpPlanOpenExercises(silent){
     else if(has(2)) units.push({min:2, mk:['S3','Musterlösung vergleichen (Schritt 3)',[2]]});
     else if(has(3)) units.push({min:3, mk:['korr','korr + Gesetz (Schritt 4)',[3]]});
     units.sort((x,y)=>x.min-y.min);
+    if(only) units.filter(u=>u.fixed).forEach(u=>summary.push(`✓ ${mpChipLabel(u.t)} ist schon eingeplant → ${u.date.slice(8,10)}.${u.date.slice(5,7)}.`));
     let cursor=start;
     for(const u of units){
       if(u.fixed){ if(u.date>=cursor) cursor=addDays(u.date,0); continue; }
       const nd=nextSlot(cursor,o.g); cursor=addDays(nd,1);
-      if(u.t){ s.moves[u.t.id]=nd; moved++; summary.push(`↪ ${mpChipLabel(u.t)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
+      if(u.t){ s.moves[u.t.id]=nd; moved++; planned.push(u.t.id); summary.push(`↪ ${mpChipLabel(u.t)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
       else { const [tag,txt,steps]=u.mk; const id='mpx_'+Date.now()+Math.floor(Math.random()*1e6);
         S.mpExtraTasks=S.mpExtraTasks||[];
         S.mpExtraTasks.push({id,type:o.g,badge:`${o.sem} ${label(o.g)} F${o.n} ${tag}`,text:`${label(o.g)} ${o.sem} F${o.n} ${o.text} – ${txt}`,date:nd,time:steps.length>=2?'1.5h':'1h'});
-        added++; summary.push(`＋ ${o.sem} ${label(o.g)} F${o.n} ${tag} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
+        added++; planned.push(id); summary.push(`＋ ${o.sem} ${label(o.g)} F${o.n} ${tag} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
     }
   }
-  mpSave(s); save();
+  mpSave(s); mpMarkPlanned(planned); save();
   if(!silent){ renderAll(); notify(moved+added?`🗺 ${added} neu eingeplant, ${moved} verschoben`:'✓ Alle offenen Übungsschritte sind schon eingeplant'); }
   return summary;
 }
 // Prüfungen mit offenen Schritten einplanen: überfällige Einträge nach vorne, fehlende neu
-function mpPlanOpenExams(silent){
-  const s=mpState(), today=ds(new Date());
+function mpPlanOpenExams(silent,only){
+  const s=mpState(), today=ds(new Date()); const planned=[];
   const lastDay={oeff:'2027-01-07', pr:'2027-01-10'};
   const chips=[];
   for(const wk of Object.values(MP_WEEKS)) for(const day of wk.days) for(const t of day.tasks) chips.push({t, date:s.moves[t.id]||day.date});
@@ -9565,34 +9578,81 @@ function mpPlanOpenExams(silent){
   const cap=d=>{ if(d==='2027-01-08'||d==='2027-01-11') return 0; const wd=new Date(d+'T12:00:00').getDay(); return (wd===1||wd===4)?1:2; };
   const nextSlot=(from,g)=>{ const d=new Date(from+'T12:00:00'); for(let i=0;i<60;i++){ const k=ds(d); if(k>lastDay[g]) return lastDay[g]; if((load[k]||0)<cap(k)){ load[k]=(load[k]||0)+1; return k; } d.setDate(d.getDate()+1); } return lastDay[g]; };
   const x=new Date(today+'T12:00:00'); x.setDate(x.getDate()+1); const start=ds(x);
-  const open=[];
+  const open=[], summary=[];
   for(const [k,list] of Object.entries(S.oldExams||{})){
     const m=k.match(/^(pr|oeff)_(.+)$/); if(!m) continue;
-    (list||[]).forEach((e,i)=>{ if(e.isExam===false) return; const st=[0,1,2,3].map(j=>!!(e.steps||[])[j]); if(st.every(Boolean)) return;
+    (list||[]).forEach((e,i)=>{ if(e.isExam===false) return; if(only&&(only.k!==k||only.i!==i)) return;
+      const st=[0,1,2,3].map(j=>!!(e.steps||[])[j]);
+      const nm=(e.text||k).slice(0,28);
+      if(st.every(Boolean)){ if(only) summary.push(`✓ ${nm}: alle Schritte erledigt`); return; }
       const linked=examChips.filter(({t})=>{ const l=linkOf.get(t.id); return l&&l.type==='oe'&&l.key===k&&l.idx===i; });
-      if(linked.some(({t})=>s.done[t.id])) return;            // im Plan schon abgehakt
-      if(linked.some(({date})=>date>=today)) return;          // schon künftig eingeplant
+      if(!only&&linked.some(({t})=>s.done[t.id])) return;            // im Plan schon abgehakt
+      const fut=linked.filter(({t,date})=>date>=today&&!s.done[t.id]);
+      if(fut.length){ if(only) summary.push(`✓ ${mpChipLabel(fut[0].t)} ist schon eingeplant → ${fut[0].date.slice(8,10)}.${fut[0].date.slice(5,7)}.`); return; }
       const sem=oeNormSem(m[2])||((e.text||'').match(/(FS|HS)\s*\d{2}/i)||[''])[0].replace(/\s/g,'').toUpperCase();
-      open.push({k,i,g:m[1],sem,e,overdue:linked.sort((a,b)=>a.date.localeCompare(b.date)), first:linked.length?linked[0].date:'9999'}); });
+      const miss=[0,1,2,3].filter(j=>!st[j]);
+      const tag=miss.join()==='3'?'korr':miss.join()==='2,3'?'S3+4':miss.join()==='2'?'S3':miss.join()==='1,2,3'?'S2–4':'';
+      open.push({k,i,g:m[1],sem,e,tag,overdue:linked.sort((a,b)=>a.date.localeCompare(b.date)), first:linked.length?linked[0].date:'9999'}); });
   }
   // Überfällige zuerst (älteste zuerst), dann noch nie eingeplante
-  open.sort((a,b)=>a.first.localeCompare(b.first)||a.sem.localeCompare(b.sem));
-  const summary=[]; const g2=g=>g==='pr'?'PR':'Öff';
+  open.sort((a,b)=>a.first.localeCompare(b.first)||a.sem.localeCompare(b.sem)); const g2=g=>g==='pr'?'PR':'Öff';
   for(const o of open){
     const nd=nextSlot(start,o.g);
-    if(o.overdue.length){ const c=o.overdue[o.overdue.length-1].t; s.moves[c.id]=nd; summary.push(`↪ ${mpChipLabel(c)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
-    else { const id='mpx_'+Date.now()+Math.floor(Math.random()*1e6); const badge=o.sem+' '+g2(o.g);
+    const badge=o.sem+' '+g2(o.g)+(o.tag?' '+o.tag:'');
+    const what=o.tag==='korr'?'korr + Gesetz (Schritt 4)':o.tag==='S3+4'?'Lösung vergleichen + korr (Schritte 3+4)':o.tag==='S3'?'Lösung vergleichen (Schritt 3)':o.tag?'lösen + korr (Schritte 2–4)':'Durchlauf + korr';
+    if(o.overdue.length){ const c=o.overdue[o.overdue.length-1].t; s.moves[c.id]=nd; planned.push(c.id);
+      if(o.tag){ S.mpRenames=S.mpRenames||{}; S.mpRenames[c.id]={...(S.mpRenames[c.id]||{}),badge,text:(o.e.text||badge)+' – '+what}; }
+      summary.push(`↪ ${o.tag?badge+' (nur offene Schritte)':mpChipLabel(c)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
+    else { const id='mpx_'+Date.now()+Math.floor(Math.random()*1e6);
       S.mpExtraTasks=S.mpExtraTasks||[];
-      S.mpExtraTasks.push({id,type:'exam',badge,text:(o.e.text||badge)+' – Durchlauf + korr',date:nd,oeLink:{key:o.k,idx:o.i}});
+      S.mpExtraTasks.push({id,type:'exam',badge,text:(o.e.text||badge)+' – '+what,date:nd,oeLink:{key:o.k,idx:o.i}}); planned.push(id);
       summary.push(`＋ ${badge} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
   }
-  mpSave(s); save();
+  mpSave(s); mpMarkPlanned(planned); save();
   if(!silent){ renderAll(); notify(summary.length?`🗺 ${summary.length} Prüfungen eingeplant/verschoben`:'✓ Alle offenen Prüfungen sind schon eingeplant'); }
   return summary;
 }
 function mpPlanOpenAll(){
-  const a=mpPlanOpenExercises(true), b=mpPlanOpenExams(true); renderAll();
-  notify(a.length+b.length?`🗺 ${a.length} Übungsschritte + ${b.length} Prüfungen eingeplant/verschoben`:'✓ Alles Offene ist schon eingeplant');
+  window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]};
+  const a=mpPlanOpenExercises(true), b=mpPlanOpenExams(true); window._mpPlanBatch=false; save(); renderAll();
+  mpShowPlanResult([...a,...b],'📌 Offene Übungen + Prüfungen einplanen');
+}
+// Einzelne Übung (kind 'ex') oder Prüfung (kind 'oe'): nur die offenen Schritte einplanen
+function mpPlanItem(kind,k,i){
+  window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]};
+  const r=kind==='ex'?mpPlanOpenExercises(true,{k,i}):mpPlanOpenExams(true,{k,i}); window._mpPlanBatch=false; save(); renderAll();
+  const list=kind==='ex'?(S.exercises[k]||[]):(S.oldExams[k]||[]); const e=list[i]||{};
+  mpShowPlanResult(r.length?r:['Nichts einzuplanen – alle Schritte sind erledigt.'],'🗺 '+(e.text||k).slice(0,60));
+}
+// Zuletzt eingeplante Einträge merken (werden im Masterplan orange markiert, bis zum nächsten Tag)
+function mpMarkPlanned(ids){
+  if(!window._mpPlanBatch) S.mpLastPlan={date:ds(new Date()),ids:[]};
+  S.mpLastPlan=S.mpLastPlan||{date:ds(new Date()),ids:[]}; S.mpLastPlan.ids.push(...ids);
+}
+function mpJumpTo(d){ switchTab('masterplan'); if(!d) return;
+  if(S.mpCollapsed) Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.some(x=>x.date===d)&&S.mpCollapsed[id]){ S.mpCollapsed[id]=false; renderAll(); } });
+  setTimeout(()=>{ const el=document.querySelector('.mp-day[data-date="'+d+'"]'); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); el.style.outline='2px solid #ff8c42'; setTimeout(()=>el.style.outline='',2500); } },80); }
+function mpPlanHl(id){ const l=S.mpLastPlan; return l&&l.date===ds(new Date())&&l.ids.includes(id)?'box-shadow:0 0 0 1.5px #ff8c42;':''; }
+function mpShowPlanResult(lines,title){
+  const ms=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'], wd=['So','Mo','Di','Mi','Do','Fr','Sa'];
+  const groups={}, other=[];
+  lines.forEach(l=>{ const m=l.match(/→ (\d\d)\.(\d\d)\.$/); if(!m){ other.push(l); return; }
+    const y=+m[2]<6?2027:2026, d=`${y}-${m[2]}-${m[1]}`; (groups[d]=groups[d]||[]).push(l.replace(/\s*→ \d\d\.\d\d\.$/,'')); });
+  const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const icon=l=>l.startsWith('＋')?'<span style="color:#3fb950">＋ neu</span>':l.startsWith('↪')?'<span style="color:#ff8c42">↪ verschoben</span>':'<span style="color:var(--text2)">✓ bleibt</span>';
+  const body=Object.keys(groups).sort().map(d=>{ const dd=new Date(d+'T12:00:00');
+    return `<div style="margin-bottom:8px"><div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:3px">${wd[dd.getDay()]} ${dd.getDate()}. ${ms[dd.getMonth()]}</div>`
+      +groups[d].map(l=>`<div style="display:flex;gap:8px;font-size:12px;padding:2px 0 2px 8px"><span style="min-width:78px;font-size:10px">${icon(l)}</span><span>${esc(l.replace(/^[＋↪✓]\s*/,''))}</span></div>`).join('')+'</div>'; }).join('')
+    +other.map(l=>`<div style="font-size:12px;color:var(--text2)">${esc(l)}</div>`).join('');
+  const m=document.createElement('div');
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
+  m.onclick=e=>{ if(e.target===m) m.remove(); };
+  m.innerHTML=`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;width:100%;max-width:520px;max-height:85vh;overflow:auto">
+    <div style="font-weight:600;font-size:14px;margin-bottom:4px">${esc(title)}</div>
+    <div style="font-size:11px;color:var(--text2);margin-bottom:12px">${lines.some(l=>/^[＋↪]/.test(l))?'Nur die noch offenen Schritte wurden eingeplant. Im Masterplan sind die Einträge heute <span style="color:#ff8c42">orange umrandet</span>; ziehen zum Verschieben.':'Es musste nichts neu eingeplant werden.'}</div>
+    ${body||''}
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn btn-secondary btn-sm" onclick="this.closest('div[style*=fixed]').remove();mpJumpTo('${Object.keys(groups).sort()[0]||''}')">Zum Masterplan</button><button class="btn btn-sm" onclick="this.closest('div[style*=fixed]').remove()">OK</button></div></div>`;
+  document.body.appendChild(m);
 }
 function mpTypeColor(type){
   if(type==='pr') return '#58a6ff';
@@ -9853,7 +9913,7 @@ function renderMasterplan(){
                     const steps=getMpExamSteps(t.id);
                     const doneCount=steps.filter(Boolean).length;
                     const allDoneEx=doneCount===4;
-                    return '<div class="mp-chip" draggable="true" ondragstart="mpDragStart(\''+t.id+'\')" ondragend="mpDragEnd()" style="position:relative;font-size:8px;font-weight:500;padding:2px 4px;border-radius:3px;background:'+bg+';color:'+col+';border:1px solid '+(isExtra?col:col+'33')+';'+(allDoneEx?'opacity:.4;text-decoration:line-through;':'')+';cursor:grab;word-break:break-word;line-height:1.3"'
+                    return '<div class="mp-chip" draggable="true" ondragstart="mpDragStart(\''+t.id+'\')" ondragend="mpDragEnd()" style="position:relative;'+mpPlanHl(t.id)+'font-size:8px;font-weight:500;padding:2px 4px;border-radius:3px;background:'+bg+';color:'+col+';border:1px solid '+(isExtra?col:col+'33')+';'+(allDoneEx?'opacity:.4;text-decoration:line-through;':'')+';cursor:grab;word-break:break-word;line-height:1.3"'
                       +' onclick="if(!event.defaultPrevented)mpToggleDone(\''+t.id+'\')"'
                       +' ondblclick="event.stopPropagation();mpShowEditPopup(\''+t.id+'\',this)" title="'+t.text+' (Doppelklick=bearbeiten)">'
                       +'<span>'+( (S.mpRenames&&S.mpRenames[t.id] ? S.mpRenames[t.id].badge||S.mpRenames[t.id].text.slice(0,10) : t.badge||t.text.slice(0,10)) )+(moved?'↷':'')+(t.type==='exam'?'<span style="font-size:7px;opacity:.65;margin-left:2px">📄</span>':'<span style="font-size:7px;opacity:.8;margin-left:2px">🎯</span>')+(mpExamNoSolution(t.id)?'<span title="Keine Lösung vorhanden" style="font-size:7px;font-weight:700;margin-left:3px;padding:0 3px;border-radius:2px;background:rgba(248,81,73,.2);color:#ff7b72">ohne Lö</span>':'')+'</span>'
@@ -9861,7 +9921,7 @@ function renderMasterplan(){
                       +xBtn+'</div>';
                   }
                   const dispBadge = (S.mpRenames&&S.mpRenames[t.id] ? S.mpRenames[t.id].badge||S.mpRenames[t.id].text.slice(0,10) : t.badge||t.text.slice(0,10));
-                  return '<div class="mp-chip" style="position:relative;font-size:8px;font-weight:500;padding:2px 4px;border-radius:3px;background:'+(t.locked||t.type==='fixed'?'rgba(139,148,158,.1)':bg)+';color:'+(t.locked||t.type==='fixed'?'var(--text2)':col)+';border:1px solid '+(isExtra?col:t.locked||t.type==='fixed'?'rgba(139,148,158,.2)':col+'33')+';'+(done?'opacity:.4;text-decoration:line-through;':'')+';cursor:'+(t.locked?'default':'grab')+';word-break:break-word;line-height:1.3"'
+                  return '<div class="mp-chip" style="position:relative;'+mpPlanHl(t.id)+'font-size:8px;font-weight:500;padding:2px 4px;border-radius:3px;background:'+(t.locked||t.type==='fixed'?'rgba(139,148,158,.1)':bg)+';color:'+(t.locked||t.type==='fixed'?'var(--text2)':col)+';border:1px solid '+(isExtra?col:t.locked||t.type==='fixed'?'rgba(139,148,158,.2)':col+'33')+';'+(done?'opacity:.4;text-decoration:line-through;':'')+';cursor:'+(t.locked?'default':'grab')+';word-break:break-word;line-height:1.3"'
                     +(!t.locked?' draggable="true" ondragstart="mpDragStart(\''+t.id+'\')" ondragend="mpDragEnd()" ondblclick="event.stopPropagation();mpShowEditPopup(\''+t.id+'\',this)" onclick="if(!event.defaultPrevented)mpToggleDone(\''+t.id+'\')" title="'+t.text+(moved?' (verschoben)':'')+' (Doppelklick=bearbeiten)"':'')
                     +'>'+dispBadge+(moved?'↷':'')+(t.type==='exam'?'<span style="font-size:7px;opacity:.65;margin-left:2px">📄 OK</span>':t.type==='probe'?'<span style="font-size:7px;opacity:.8;margin-left:2px">🎯 PK</span>':'')+((t.type==='exam'||t.type==='probe')&&mpExamNoSolution(t.id)?'<span title="Keine Lösung vorhanden" style="font-size:7px;font-weight:700;margin-left:3px;padding:0 3px;border-radius:2px;background:rgba(248,81,73,.2);color:#ff7b72">ohne Lö</span>':'')+xBtn+'</div>';
                 }).join('')}
@@ -9947,13 +10007,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.80
+//  DONNA JURA — GIST SYNC  v4.81
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.80';
+const DJ_VERSION = '4.81';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
