@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.74</title>
+<title>⚖️ Donna Jura v4.75</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -2986,6 +2986,7 @@ function applyKwOverrides() {
 function rollover() {
   const ts = ds(new Date());
   if(S.lastRollover && S.lastRollover !== ts) {
+    _tomb(S.todos.filter(t => t.horizon==='today' && t.done).flatMap(_idsOf));
     S.todos = S.todos.filter(t => t.horizon !== 'today' || !t.done);
     S.todos.forEach(t => { if(t.horizon==='today') t.done=false; });
     S.dayNote = '';
@@ -3416,7 +3417,7 @@ function renderDashboard() {
 // ====== HEUTE ======
 function renderHeute() {
   const now = new Date();
-  const todos = S.todos.filter(t=>t.horizon==='today');
+  const todos = S.todos.filter(t=>t.horizon==='today' && !heuteIsStale(t, ds(new Date())));
   const weekTodos = S.todos.filter(t=>t.horizon==='week');
   const laterTodos = S.todos.filter(t=>t.horizon==='later');
   const focusTodos = todos.filter(t=>t.focus&&!t.done);
@@ -3614,9 +3615,20 @@ function renderHeute() {
     </button>
   </div>
 
+  ${h==='today'?renderHeuteMp(todayStr):''}
+  ${(()=>{ if(h!=='today') return ''; const old=heuteStale(todayStr); if(!old.length) return '';
+    const open=window._heuteOldOpen;
+    return `<div style="margin:6px 0 8px;padding:6px 10px;background:var(--bg3);border:1px dashed var(--border);border-radius:8px">
+      <div style="display:flex;align-items:center;gap:8px;font-size:11px;color:var(--text2)">
+        <span style="cursor:pointer" onclick="window._heuteOldOpen=!window._heuteOldOpen;renderAll()">${open?'▼':'▶'} 🧹 ${old.length} ältere Aufgabe${old.length>1?'n':''} von früheren Tagen</span>
+        <button class="btn btn-sm" style="margin-left:auto;font-size:10px;padding:1px 8px" onclick="heuteCleanStale()">Alle entfernen</button>
+      </div>
+      ${open?`<div style="margin-top:6px;opacity:.8">${old.map(t=>renderTodo(t,[])).join('')}</div>`:''}
+    </div>`; })()}
+  ${h==='today'?`<div style="font-size:10px;font-weight:700;letter-spacing:1px;color:var(--text2);margin:10px 0 4px">➕ ZUSÄTZLICHE AUFGABEN <span style="font-weight:400;letter-spacing:0;opacity:.7">· 🗺 = in den Masterplan übernehmen</span></div>`:''}
   <div id="todo-list">
-    ${(()=>{const undone=allTodos.filter(t=>!t.done);const done=allTodos.filter(t=>t.done);return[...undone,...done].map(t=>renderTodo(t,[])).join('');})()}
-    ${allTodos.length===0?`<div class="muted" style="text-align:center;padding:20px">Noch keine Aufgaben – oben erfassen!</div>`:''}
+    ${(()=>{const list=h==='today'?allTodos.filter(t=>!heuteIsStale(t,todayStr)):allTodos;const undone=list.filter(t=>!t.done);const done=list.filter(t=>t.done);return[...undone,...done].map(t=>renderTodo(t,[])).join('')
+      +(list.length===0?`<div class="muted" style="text-align:center;padding:${h==='today'?'8px':'20px'};font-size:12px">${h==='today'?'Keine zusätzlichen Aufgaben – oben erfassen.':'Noch keine Aufgaben – oben erfassen!'}</div>`:'');})()}
   </div>
 
   <div class="card" style="margin-top:12px">
@@ -3626,6 +3638,55 @@ function renderHeute() {
   </div>`;
 }
 
+// ── Heute ↔ Masterplan ──
+function heuteIsStale(t,today){ if(t.done) return false; const d=t.due||t.created; return !!d && d<today; }
+function heuteStale(today){ return (S.todos||[]).filter(t=>t.horizon==='today'&&heuteIsStale(t,today)); }
+function heuteCleanStale(){
+  const old=heuteStale(ds(new Date())); if(!old.length) return;
+  if(!confirm(old.length+' ältere Aufgabe(n) von früheren Tagen aus der Heute-Ansicht entfernen?\n\n(Übungen/Prüfungen und Masterplan bleiben unverändert.)')) return;
+  _tomb(old.flatMap(_idsOf)); const ids=new Set(old.map(t=>t.id));
+  S.todos=S.todos.filter(t=>!ids.has(t.id)); window._heuteOldOpen=false;
+  save(); renderAll(); notify('🧹 Heute-Ansicht bereinigt');
+}
+function renderHeuteMp(today){
+  const s=mpState();
+  const tasks=mpGetTasksForDay(today).filter(t=>!t.locked&&t.type!=='fixed'&&!(S.mpRenames&&S.mpRenames[t.id]&&S.mpRenames[t.id].hidden));
+  const done=tasks.filter(t=>mpIsDoneShown(t,s)).length;
+  const rows=[...tasks.filter(t=>!mpIsDoneShown(t,s)),...tasks.filter(t=>mpIsDoneShown(t,s))].map(t=>{
+    const d=mpIsDoneShown(t,s), col=mpTypeColor(t.type), lbl=((S.mpRenames||{})[t.id]||{}).badge||t.badge||'';
+    const txt=((S.mpRenames||{})[t.id]||{}).text||t.text||'';
+    return `<div class="todo-item" style="border-left:3px solid ${col};${d?'opacity:.5':''}">
+      <div class="todo-row">
+        <div class="todo-check ${d?'checked':''}" onclick="mpToggleDone('${t.id}')" title="Im Masterplan abhaken">${d?'<svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1,5 4,8 9,2" fill="none" stroke="#fff" stroke-width="2"/></svg>':''}</div>
+        <div style="flex:1;min-width:0">
+          <div class="todo-text ${d?'done-text':''}">${txt}</div>
+          <div style="margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+            <span style="font-size:10px;padding:0 6px;border-radius:4px;background:${mpTypeBg(t.type)};color:${col}">${lbl}</span>
+            ${t.time?`<span class="muted" style="font-size:10px">⏱ ${t.time}</span>`:''}
+          </div>
+        </div>
+      </div>
+    </div>`; }).join('');
+  return `<div class="card" style="margin-bottom:8px;border-color:rgba(88,166,255,.35)">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <h3 style="margin:0">🗺 Heute im Masterplan</h3>
+      <span class="muted" style="font-size:11px">${done}/${tasks.length} erledigt</span>
+      <button class="btn btn-sm" style="margin-left:auto;font-size:10px;padding:1px 8px" onclick="switchTab('masterplan')">Masterplan →</button>
+    </div>
+    ${rows||'<div class="muted" style="font-size:12px;padding:4px 0">Heute ist nichts im Masterplan eingeplant.</div>'}
+  </div>`;
+}
+function mpIsDoneShown(t,s){ s=s||mpState(); if(typeof _mpLinkedExam==='function'&&_mpLinkedExam(t.id)) return getMpExamSteps(t.id).every(Boolean); return !!s.done[t.id]; }
+function todoToMp(id){
+  const t=(S.todos||[]).find(x=>x.id===id); if(!t) return;
+  const g=t.subject&&SUBJECTS[t.subject]?SUBJECTS[t.subject].group:''; const type=g==='pr'?'pr':g==='oeff'?'oeff':'rep';
+  const today=ds(new Date()); const mid='mpx_'+Date.now();
+  S.mpExtraTasks=S.mpExtraTasks||[];
+  S.mpExtraTasks.push({id:mid,type,text:t.text,badge:t.text.length>30?t.text.slice(0,29)+'…':t.text,date:today,time:t.est?t.est+'min':undefined});
+  if(t.done){ const ms=mpState(); ms.done[mid]=true; ms.doneAt[mid]=today; mpSave(ms); }
+  _tomb(_idsOf(t)); S.todos=S.todos.filter(x=>x.id!==id);
+  save(); renderAll(); notify('🗺 In den Masterplan von heute übernommen');
+}
 function renderTodo(t, path) {
   const depth = path.length;
   const isTop = depth === 0;
@@ -3758,6 +3819,7 @@ function renderTodo(t, path) {
         </button>`:''}
         <button class="todo-action-btn" title="Unteraufgabe" onclick="toggleAddSub(${t.id})" style="color:${isAddingSub?'var(--accent)':'var(--text2)'}">⌙</button>
         <button class="todo-action-btn" title="Pomodoro" onclick="startPomoForTodo(${t.id})">⏱</button>
+        ${isTop&&t.horizon==='today'?`<button class="todo-action-btn" title="In den Masterplan (heute) übernehmen" onclick="todoToMp(${t.id})" style="color:var(--accent)">🗺</button>`:''}
         <button class="todo-action-btn" title="Löschen" onclick="deleteTodo(${t.id},'${pathStr}')" style="color:var(--danger)">🗑</button>
       </div>
     </div>
@@ -4155,6 +4217,11 @@ function setTodoProp(id, key, val) {
 }
 
 // Delete a node anywhere in tree by id
+// Gelöschte Aufgaben merken, damit sie bei der Synchronisation nicht zurückkommen
+function _tomb(ids){ S.deletedIds=S.deletedIds||{}; const t=ds(new Date()); ids.forEach(i=>{ if(i!=null) S.deletedIds[String(i)]=t; }); }
+function _idsOf(t){ return [t.id,...(t.subtasks||[]).flatMap(_idsOf)]; }
+function _findNode(id,list){ for(const t of list||[]){ if(t.id===+id) return t; const f=_findNode(id,t.subtasks); if(f) return f; } return null; }
+function _dropDead(list,dead){ return (list||[]).filter(x=>!dead[String(x.id)]).map(x=>x.subtasks&&x.subtasks.length?{...x,subtasks:_dropDead(x.subtasks,dead)}:x); }
 function deleteNodeById(id, list) {
   const nid = +id;
   const idx = list.findIndex(t=>t.id===nid);
@@ -4238,6 +4305,7 @@ function cancelEdit(id) {
 }
 
 function deleteTodo(id, pathStr) {
+  const n=_findNode(id,S.todos); if(n) _tomb(_idsOf(n));
   deleteNodeById(id, S.todos);
   save(); renderAll();
 }
@@ -6883,11 +6951,11 @@ function repSetDone(ref,val){
   if(ch) mpSave(ms);
 }
 function repRemoveTodo(id){
-  S.todos=(S.todos||[]).filter(x=>x.id!==id);
+  _tomb([id]); S.todos=(S.todos||[]).filter(x=>x.id!==id);
   save(); renderAll(); notify('📅 Aus der Heute-Ansicht entfernt');
 }
 function repRemoveMp(id){
-  S.mpExtraTasks=(S.mpExtraTasks||[]).filter(x=>x.id!==id);
+  _tomb([id]); S.mpExtraTasks=(S.mpExtraTasks||[]).filter(x=>x.id!==id);
   const ms=mpState(); delete ms.done[id]; delete ms.doneAt[id]; delete ms.moves[id]; mpSave(ms);
   save(); renderAll(); notify('🗺 Einplanung gelöscht');
 }
@@ -8824,13 +8892,13 @@ function mpRenameTask(){
 }
 
 function mpDeleteExtraTask(id){
-  S.mpExtraTasks=(S.mpExtraTasks||[]).filter(t=>t.id!==id);
+  _tomb([id]); S.mpExtraTasks=(S.mpExtraTasks||[]).filter(t=>t.id!==id);
   save(); renderAll();
 }
 
 function mpDeleteChip(id, isExtra){
   if(isExtra){
-    S.mpExtraTasks=(S.mpExtraTasks||[]).filter(t=>t.id!==id);
+    _tomb([id]); S.mpExtraTasks=(S.mpExtraTasks||[]).filter(t=>t.id!==id);
   } else {
     // For base tasks: store a "hidden" flag in renames
     S.mpRenames=S.mpRenames||{};
@@ -9741,13 +9809,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.74
+//  DONNA JURA — GIST SYNC  v4.75
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.74';
+const DJ_VERSION = '4.75';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
@@ -9833,6 +9901,12 @@ function _gMerge(local, remote){
     if(lv !== undefined){
       // Arrays: always take the LONGER one (more data = better)
       if(Array.isArray(rv) && Array.isArray(lv)){
+        if(key==='todos'||key==='mpExtraTasks'){
+          const dead=Object.assign({}, remote.deletedIds||{}, local.deletedIds||{});
+          const have=new Set(lv.map(x=>String(x.id)));
+          out[key]=_dropDead([...lv, ...rv.filter(x=>!have.has(String(x.id)))], dead);
+          continue;
+        }
         if(key==='pomodoros'){
           // Union by date+subject+startTime — never lose entries
           const pk = p=>[p.date,p.subject,p.startTime||'',p.endTime||'',p.mins].join('|');
