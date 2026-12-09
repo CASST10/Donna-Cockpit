@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.75</title>
+<title>⚖️ Donna Jura v4.76</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -3237,7 +3237,9 @@ function renderDashboard() {
   const pomoToday = (S.pomodoros||[]).filter(p=>p.date===ds(today)).reduce((a,p)=>a+p.mins,0);
   const streak = S.streak||1;
 
-  const repDue = Object.entries(S.repSchedule).filter(([id,rep])=>{
+  // Spaced-Repetition-Hinweise im Dashboard ausgeblendet (für diese Prüfung wenig Nutzen).
+  // Für ein späteres Semester wieder einschalten: S.dashShowRep = true
+  const repDue = !S.dashShowRep ? [] : Object.entries(S.repSchedule||{}).filter(([id,rep])=>{
     if(!rep||!rep.completedDate) return false;
     return [1,7,30].some(d=>{const due=new Date(rep.completedDate);due.setDate(due.getDate()+d);return due<=today&&!rep['r'+d];});
   }).map(([id])=>id);
@@ -3308,12 +3310,12 @@ function renderDashboard() {
           ${nextAction ? `<div style="background:rgba(193,122,58,.12);border:1px solid rgba(193,122,58,.25);border-radius:4px;padding:5px 8px;font-size:13px;color:#e8d4b0;display:flex;align-items:center;gap:5px"><span style="color:#c17a3a;font-weight:700;flex-shrink:0">PRIORITY →</span><span>${nextAction}</span></div>` : `<div style="font-size:13px;color:#7a4a20;font-style:italic">No open priorities. Keep it that way.</div>`}
         </div>
         <div style="display:flex;gap:0;margin-top:5px;border-top:1px solid rgba(193,122,58,.2);padding-top:4px">
-          <div style="flex:1;text-align:center;border-right:1px solid rgba(193,122,58,.12);padding:0 3px">
+          ${S.dashShowRep?`<div style="flex:1;text-align:center;border-right:1px solid rgba(193,122,58,.12);padding:0 3px">
             <div style="font-size:12px;font-weight:700;color:#7a4a20">REP</div>
             <div style="font-size:22px;font-weight:900;line-height:1.1;color:${daysRep<14?'var(--danger)':daysRep<30?'var(--warn)':'#c17a3a'}">${daysRep}</div>
             <div style="font-size:12px;color:#5a3010">Tage</div>
             <div style="font-size:10px;color:#7a4a20;opacity:.8">📚 ${learnDaysRep} Lerntage</div>
-          </div>
+          </div>`:''}
           <div style="flex:1;text-align:center;border-right:1px solid rgba(193,122,58,.12);padding:0 3px">
             <div style="font-size:12px;font-weight:700;color:#7a4a20">PRÜFUNGEN</div>
             <div style="font-size:11px;color:#7a4a20;opacity:.8;margin-bottom:2px">⚖️ ÖR 08.01.</div>
@@ -3343,7 +3345,7 @@ function renderDashboard() {
       <div style="font-size:12px;font-weight:800;letter-spacing:2px;color:${repDue.length?'var(--danger)':'#7a4a20'};margin-bottom:5px">
         ${repDue.length ? "⚠ DONNA'S BRIEFING — SOFORT" : "📋 DONNA'S BRIEFING"}
       </div>
-      ${repDue.length ? repDue.map(id=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;padding:5px 7px;background:rgba(248,81,73,.06);border-radius:5px;cursor:pointer" onclick="switchTab('training')"><span style="width:5px;height:5px;border-radius:50%;background:var(--danger);flex-shrink:0"></span><span style="font-size:14px;flex:1">${SUBJECTS[id].name}</span><span style="font-size:12px;color:var(--danger)">REP →</span></div>`).join('') : '<div style="font-size:14px;color:var(--accent2);padding:2px 0">No overdue REPs. Donna nods.</div>'}
+      ${repDue.length ? repDue.map(id=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;padding:5px 7px;background:rgba(248,81,73,.06);border-radius:5px;cursor:pointer" onclick="switchTab('training')"><span style="width:5px;height:5px;border-radius:50%;background:var(--danger);flex-shrink:0"></span><span style="font-size:14px;flex:1">${SUBJECTS[id].name}</span><span style="font-size:12px;color:var(--danger)">REP →</span></div>`).join('') : (S.dashShowRep?'<div style="font-size:14px;color:var(--accent2);padding:2px 0">No overdue REPs. Donna nods.</div>':'')}
       ${feynPending.slice(0,2).map(id=>`<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;padding:4px 7px;background:rgba(188,140,255,.06);border-radius:5px;cursor:pointer" onclick="switchTab('training')"><span style="width:5px;height:5px;border-radius:50%;background:var(--purple);flex-shrink:0"></span><span style="font-size:14px;flex:1">${SUBJECTS[id]?.name}</span><span style="font-size:12px;color:var(--purple)">Feynman →</span></div>`).join('')}
     </div>
     <div style="background:var(--bg2);border:1px solid #c17a3a44;border-radius:10px;padding:7px 10px">
@@ -9809,13 +9811,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.75
+//  DONNA JURA — GIST SYNC  v4.76
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.75';
+const DJ_VERSION = '4.76';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
