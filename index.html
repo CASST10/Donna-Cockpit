@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.81</title>
+<title>⚖️ Donna Jura v4.82</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9364,6 +9364,22 @@ try{ if(!S._mpExamTag1){ S._mpExamTag1=true; const s=mpState(), t0=ds(new Date()
     const b=mpChipLabel(t).replace(/\s+(korr|S3\+4|S3|S2–4)$/,'')+' '+tag;
     S.mpRenames=S.mpRenames||{}; S.mpRenames[t.id]={...(S.mpRenames[t.id]||{}),badge:b,text:(lk.ex.text||b)+' – nur offene Schritte ('+tag+')'}; });
   save(); } }catch(e){ console.warn(e); }
+// Einmalig: verschobene/automatisch eingeplante Übungs- und Prüfungseinträge von Arbeitstagen (Mo/Do) wegnehmen
+try{ if(!S._mpWorkdayFix1){ S._mpWorkdayFix1=true; const s=mpState(), t0=ds(new Date());
+  const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date,ex:false})))),...(S.mpExtraTasks||[]).map(t=>({t,date:s.moves[t.id]||t.date,ex:true}))];
+  const kindOf=t=>t.type==='exam'?'exam':(t.type==='pr'||t.type==='oeff')?'ex':null;
+  const bad=all.filter(({t,date,ex})=>kindOf(t)&&!s.done[t.id]&&date>t0&&(s.moves[t.id]||ex)&&!/class/i.test(mpChipLabel(t))&&mpPlanCap(date,kindOf(t))===0&&date!=='2027-01-08'&&date!=='2027-01-11');
+  const badIds=new Set(bad.map(b=>b.t.id)); const load={ex:{},exam:{}};
+  all.forEach(({t,date})=>{ const k=kindOf(t); if(k&&!s.done[t.id]&&!badIds.has(t.id)) load[k][date]=(load[k][date]||0)+1; });
+  const isPR=t=>/\bPR\b/i.test(mpChipLabel(t)); const out=[];
+  bad.sort((a,b)=>a.date.localeCompare(b.date)).forEach(({t,date})=>{ const k=kindOf(t), last=isPR(t)?'2027-01-10':'2027-01-07';
+    const d=new Date(date+'T12:00:00'); let nd=null;
+    for(let i=0;i<40&&!nd;i++){ d.setDate(d.getDate()+1); const x=ds(d); if(x>last) break; if((load[k][x]||0)<mpPlanCap(x,k)) nd=x; }
+    if(!nd){ const b=new Date(date+'T12:00:00'); for(let i=0;i<5&&!nd;i++){ b.setDate(b.getDate()-1); const x=ds(b); if(x>t0&&(load[k][x]||0)<mpPlanCap(x,k)) nd=x; } }
+    if(!nd) return; load[k][nd]=(load[k][nd]||0)+1; s.moves[t.id]=nd; out.push(`↪ ${mpChipLabel(t)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); });
+  mpSave(s); save(); window._mpWorkdayFix=out;
+  if(out.length) setTimeout(()=>{ S.mpLastPlan={date:t0,ids:bad.filter(b=>s.moves[b.t.id]!==b.date).map(b=>b.t.id)}; save(); renderAll(); mpShowPlanResult(out,'💼 Von Arbeitstagen (Mo/Do) weggenommen'); },1500);
+} }catch(e){ console.warn(e); }
 setTimeout(()=>{ try{ if(!S._mpPlanOpenExam1){ S._mpPlanOpenExam1=true; window._mpPlanBatch=true; const r=mpPlanOpenExams(true); window._mpPlanBatch=false; window._mpPlanExamSummary=r; save(); renderAll(); if(r.length) mpShowPlanResult(r,'🗺 Offene Prüfungen eingeplant'); } }catch(e){ console.warn(e); } }, 9000);
 setTimeout(()=>{ try{ if(!S._mpPlanOpenEx1){ S._mpPlanOpenEx1=true; const r=mpPlanOpenExercises(true); window._mpPlanSummary=r; renderAll(); if(r.length) notify('🗺 Offene Übungen eingeplant: '+r.length+' Einträge'); } }catch(e){ console.warn(e); } }, 8000);
 try{ if(!S._mpAddHS15PR){ S._mpAddHS15PR=true; oeAddToMp('pr_HS15','2026-12-05',true); save(); } }catch(e){}
@@ -9524,8 +9540,9 @@ function mpPlanOpenExercises(silent,only){
   }
   // Kapazität je Tag (Übungs-Einträge)
   const load={}; allChips().forEach(({t,date})=>{ if(t.type==='pr'||t.type==='oeff') load[date]=(load[date]||0)+1; });
-  const cap=d=>{ const wd=new Date(d+'T12:00:00').getDay(); return (wd===1||wd===4)?1:3; };
-  const nextSlot=(from,g)=>{ const d=new Date(from+'T12:00:00'); for(let i=0;i<60;i++){ const k=ds(d); if(k>lastDay[g]) return lastDay[g]; if((load[k]||0)<cap(k)){ load[k]=(load[k]||0)+1; return k; } d.setDate(d.getDate()+1); } return lastDay[g]; };
+  const cap=d=>mpPlanCap(d,'ex');
+  const nextSlot=(from,g)=>{ const d=new Date(from+'T12:00:00'); for(let i=0;i<60;i++){ const k=ds(d); if(k>lastDay[g]) break; if((load[k]||0)<cap(k)){ load[k]=(load[k]||0)+1; return k; } d.setDate(d.getDate()+1); }
+    const b=new Date(lastDay[g]+'T12:00:00'); for(let i=0;i<14;i++){ const k=ds(b); if(cap(k)>0){ load[k]=(load[k]||0)+1; return k; } b.setDate(b.getDate()-1); } return lastDay[g]; };
   const addDays=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return ds(x); };
   const start=addDays(today,1);
   let moved=0, added=0; const summary=[];
@@ -9564,6 +9581,15 @@ function mpPlanOpenExercises(silent,only){
   if(!silent){ renderAll(); notify(moved+added?`🗺 ${added} neu eingeplant, ${moved} verschoben`:'✓ Alle offenen Übungsschritte sind schon eingeplant'); }
   return summary;
 }
+// Arbeitstage (Mo/Do, Kalender: Arbeit/frei) → keine zusätzlichen Lern-Einträge; halber Tag → max. 1
+function mpPlanCap(d,kind){
+  if(d==='2027-01-08'||d==='2027-01-11') return 0;
+  const t=S.calDays?.[d]; if(t==='work'||t==='free') return 0;
+  const wd=new Date(d+'T12:00:00').getDay(); if(wd===1||wd===4) return 0;
+  try{ if(mpGetTasksForDay(d).some(x=>x.type==='fixed'&&String(x.badge||'').includes('💼'))) return 0; }catch(e){}
+  if(t==='half') return 1;
+  return kind==='exam'?2:3;
+}
 // Prüfungen mit offenen Schritten einplanen: überfällige Einträge nach vorne, fehlende neu
 function mpPlanOpenExams(silent,only){
   const s=mpState(), today=ds(new Date()); const planned=[];
@@ -9575,8 +9601,9 @@ function mpPlanOpenExams(silent,only){
   const linkOf=new Map(examChips.map(({t})=>[t.id, mpFindLinked(t.id)]));
   // Kapazität: max. 2 Prüfungen pro Tag, Mo/Do (Arbeit) 1, Prüfungstage frei
   const load={}; examChips.forEach(({t,date})=>{ if(!s.done[t.id]) load[date]=(load[date]||0)+1; });
-  const cap=d=>{ if(d==='2027-01-08'||d==='2027-01-11') return 0; const wd=new Date(d+'T12:00:00').getDay(); return (wd===1||wd===4)?1:2; };
-  const nextSlot=(from,g)=>{ const d=new Date(from+'T12:00:00'); for(let i=0;i<60;i++){ const k=ds(d); if(k>lastDay[g]) return lastDay[g]; if((load[k]||0)<cap(k)){ load[k]=(load[k]||0)+1; return k; } d.setDate(d.getDate()+1); } return lastDay[g]; };
+  const cap=d=>mpPlanCap(d,'exam');
+  const nextSlot=(from,g)=>{ const d=new Date(from+'T12:00:00'); for(let i=0;i<60;i++){ const k=ds(d); if(k>lastDay[g]) break; if((load[k]||0)<cap(k)){ load[k]=(load[k]||0)+1; return k; } d.setDate(d.getDate()+1); }
+    const b=new Date(lastDay[g]+'T12:00:00'); for(let i=0;i<14;i++){ const k=ds(b); if(cap(k)>0){ load[k]=(load[k]||0)+1; return k; } b.setDate(b.getDate()-1); } return lastDay[g]; };
   const x=new Date(today+'T12:00:00'); x.setDate(x.getDate()+1); const start=ds(x);
   const open=[], summary=[];
   for(const [k,list] of Object.entries(S.oldExams||{})){
@@ -9630,7 +9657,7 @@ function mpMarkPlanned(ids){
   S.mpLastPlan=S.mpLastPlan||{date:ds(new Date()),ids:[]}; S.mpLastPlan.ids.push(...ids);
 }
 function mpJumpTo(d){ switchTab('masterplan'); if(!d) return;
-  if(S.mpCollapsed) Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.some(x=>x.date===d)&&S.mpCollapsed[id]){ S.mpCollapsed[id]=false; renderAll(); } });
+  if(S.mpCollapsed) Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.some(x=>x.date===d)){ const past=w.days[w.days.length-1].date<ds(new Date()); S.mpCollapsed[id]=past?'open:'+ds(new Date()):false; renderAll(); } });
   setTimeout(()=>{ const el=document.querySelector('.mp-day[data-date="'+d+'"]'); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); el.style.outline='2px solid #ff8c42'; setTimeout(()=>el.style.outline='',2500); } },80); }
 function mpPlanHl(id){ const l=S.mpLastPlan; return l&&l.date===ds(new Date())&&l.ids.includes(id)?'box-shadow:0 0 0 1.5px #ff8c42;':''; }
 function mpShowPlanResult(lines,title){
@@ -9852,9 +9879,10 @@ function renderMasterplan(){
 
     const _wkPast = wk.days.length && wk.days[wk.days.length-1].date < ds(new Date());
     const _wkC=(S.mpCollapsed=S.mpCollapsed||{})[wkId];
-    const wkCollapsed = _wkC===undefined ? _wkPast : _wkC===true;
+    // Vergangene Wochen sind immer eingeklappt – ausser heute bewusst aufgeklappt
+    const wkCollapsed = _wkPast ? _wkC!=='open:'+ds(new Date()) : _wkC===true;
     weeksHtml+=`<div style="margin-bottom:${wkCollapsed?'6px':'20px'}">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:${wkCollapsed?'0':'4px'};cursor:pointer;user-select:none;padding:2px 0" onclick="S.mpCollapsed=S.mpCollapsed||{};S.mpCollapsed['${wkId}']=!${wkCollapsed};save();renderAll()" title="Einklappen / Ausklappen">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:${wkCollapsed?'0':'4px'};cursor:pointer;user-select:none;padding:2px 0" onclick="S.mpCollapsed=S.mpCollapsed||{};S.mpCollapsed['${wkId}']=${_wkPast?(wkCollapsed?"'open:'+ds(new Date())":'true'):'!'+wkCollapsed};save();renderAll()" title="Einklappen / Ausklappen">
         <span style="font-size:9px;color:var(--text2);opacity:.5;margin-right:-2px">${wkCollapsed?'▶':'▼'}</span>
         <span style="font-size:9px;font-weight:700;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:2px 7px">${wk.label}</span>
         <span style="font-size:12px;font-weight:500;color:var(--text2)">${wk.title}</span>
@@ -9966,7 +9994,7 @@ function renderMasterplan(){
       </div>
       <div style="margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding-top:2px">
         <button onclick="mpShowAddPopup()" style="font-size:11px;padding:4px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;cursor:pointer;color:var(--text2)" title="Task hinzufügen">+ Task</button>
-        <button onclick="(function(){S.mpCollapsed=S.mpCollapsed||{};const wkIds=Object.keys(MP_WEEKS);const t0=ds(new Date());const eff=id=>{const w=MP_WEEKS[id];const c=S.mpCollapsed[id];return c===undefined?(w.days.length&&w.days[w.days.length-1].date<t0):c===true;};const anyOpen=wkIds.some(id=>!eff(id));wkIds.forEach(id=>S.mpCollapsed[id]=anyOpen);save();renderAll();})()" style="font-size:10px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;cursor:pointer;color:var(--text2)" title="Alle Wochen ein- oder ausklappen">⊟ alle</button>
+        <button onclick="(function(){S.mpCollapsed=S.mpCollapsed||{};const wkIds=Object.keys(MP_WEEKS);const t0=ds(new Date());const past=id=>{const w=MP_WEEKS[id];return w.days.length&&w.days[w.days.length-1].date<t0;};const eff=id=>{const c=S.mpCollapsed[id];return past(id)?c!=='open:'+t0:c===true;};const anyOpen=wkIds.some(id=>!eff(id));wkIds.forEach(id=>S.mpCollapsed[id]=anyOpen?true:(past(id)?'open:'+t0:false));save();renderAll();})()" style="font-size:10px;padding:3px 8px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;cursor:pointer;color:var(--text2)" title="Alle Wochen ein- oder ausklappen">⊟ alle</button>
       </div>
     </div>
     <div id="mp-weeks-container">${weeksHtml}</div>
@@ -10007,13 +10035,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.81
+//  DONNA JURA — GIST SYNC  v4.82
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.81';
+const DJ_VERSION = '4.82';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
