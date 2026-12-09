@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.71</title>
+<title>⚖️ Donna Jura v4.72</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -7680,6 +7680,7 @@ function updateParkingCount(){const cnt=document.getElementById('parking-count')
 // ====== DAY END ======
 function openDayEnd(targetDate){
   const today = targetDate || ds(new Date());
+  const _deDate = new Date(today+'T12:00:00');
 
   // Only subtasks completed today
   function getDoneSubtasks(list) {
@@ -7763,7 +7764,7 @@ function openDayEnd(targetDate){
   let donnaMood, donnaQuote;
   if(score>=120){
     donnaMood='⭐';
-    donnaQuote = `${new Date().toLocaleDateString('en-GB',{weekday:'long'})} — impressive. ${totalDone} tasks closed, ${h?h+'h ':''} ${m}min of focused work. That's how it's done.`;
+    donnaQuote = `${_deDate.toLocaleDateString('en-GB',{weekday:'long'})} — impressive. ${totalDone} tasks closed, ${h?h+'h ':''} ${m}min of focused work. That's how it's done.`;
   } else if(score>=70){
     donnaMood='💼';
     donnaQuote = `Solid day. ${minsToday}min study time${totalDone>0?`, ${totalDone} tasks done`:''} — I've seen worse. Push a little harder tomorrow.`;
@@ -7809,7 +7810,7 @@ function openDayEnd(targetDate){
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--border)">
       <div>
         <div style="font-size:18px;font-weight:900;letter-spacing:1px;color:var(--text)">🌙 End-of-Day Briefing</div>
-        <div style="font-size:11px;color:var(--text2);margin-top:2px">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
+        <div style="font-size:11px;color:var(--text2);margin-top:2px">${_deDate.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div>
       </div>
       <button onclick="document.getElementById('dayend-modal').style.display='none'" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:4px;line-height:1">✕</button>
     </div>
@@ -7824,7 +7825,7 @@ function openDayEnd(targetDate){
         <div style="flex:1;padding:12px 16px">
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
             <div style="font-size:12px;font-weight:900;letter-spacing:1.5px;color:#c17a3a">DONNA PAULSEN</div>
-            <div style="font-size:8px;letter-spacing:1px;color:#7a4a20">END-OF-DAY BRIEFING · ${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div>
+            <div style="font-size:8px;letter-spacing:1px;color:#7a4a20">END-OF-DAY BRIEFING · ${_deDate.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</div>
             <span style="font-size:14px;margin-left:auto">${donnaMood}</span>
           </div>
           <div style="width:40px;height:1px;background:linear-gradient(90deg,#c17a3a,transparent);margin-bottom:8px"></div>
@@ -9371,7 +9372,8 @@ function mpRatePick(date,el){
   pop.innerHTML=`<div style="color:var(--text2);margin-bottom:6px">Wie lief der Lerntag? <span style="opacity:.6">${date.slice(8,10)}.${date.slice(5,7)}.</span></div>
     <div style="display:flex;gap:7px;align-items:center">${MP_RATE.slice(1).map((m,i)=>`<span onclick="mpRateSet('${date}',${i+1})" title="${m.l}" style="width:22px;height:22px;border-radius:50%;cursor:pointer;background:${m.c};display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:rgba(0,0,0,.65);${cur===i+1?'outline:2px solid #fff;outline-offset:2px;':''}">${i+1}</span>`).join('')}
     ${cur?`<span onclick="mpRateSet('${date}',0)" title="Bewertung entfernen" style="cursor:pointer;color:var(--text2);margin-left:4px">✕</span>`:''}</div>
-    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text2);opacity:.7;margin-top:4px"><span>schlecht</span><span>sehr gut</span></div>`;
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text2);opacity:.7;margin-top:4px"><span>schlecht</span><span>sehr gut</span></div>
+    <div onclick="document.getElementById('mp-rate-pop')?.remove();openDayEnd('${date}')" style="margin-top:8px;padding-top:7px;border-top:1px solid var(--border);cursor:pointer;color:var(--accent);font-size:11px" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">🌙 Zum Tagesabschluss →</div>`;
   document.body.appendChild(pop);
   setTimeout(()=>document.addEventListener('click',function h(e){ if(!pop.contains(e.target)){ pop.remove(); document.removeEventListener('click',h);} }),0);
 }
@@ -9739,13 +9741,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.71
+//  DONNA JURA — GIST SYNC  v4.72
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.71';
+const DJ_VERSION = '4.72';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
