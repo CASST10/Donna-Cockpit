@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.85</title>
+<title>⚖️ Donna Jura v4.86</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5352,6 +5352,7 @@ function setOeStep(key, i, si, val) {
   if(!ex.steps) ex.steps=[false,false,false,false];
   while(ex.steps.length<4) ex.steps.push(false);
   ex.steps[si] = val;
+  ex.stepsAt=ex.stepsAt||[]; ex.stepsAt[si]=val?ds(new Date()):null;
   const oeDone = ex.steps.every(Boolean);
   ex.done = oeDone;
   mpSyncFromTraining(key, i, oeDone, 'oe');
@@ -9387,6 +9388,29 @@ try{ if(!S._mpExamSplit1){ S._mpExamSplit1=true; const s=mpState(), t0=ds(new Da
     mpKeepDoneSteps(s,id,doneSt,back);
   });
   mpSave(s); save(); } }catch(e){ console.warn(e); }
+// Einmalig (v4.86): Prüfungen mit erledigten Schritten zurück an den Tag, an dem sie gelöst wurden
+// (Tage laut Plan-Stand vom 6.12.); die fehlenden Schritte plant danach der Prüfungs-Planer neu ein
+try{ if(!S._mpExamSplit2){ S._mpExamSplit2=true; const s=mpState(), t0=ds(new Date());
+  const orig={"mp2905":"2026-12-01","mp120501":"2026-12-04","mp120601":"2026-12-01","mp120602":"2026-12-02","mp120603":"2026-12-04","mp120604":"2026-12-06","mp120907":"2026-12-06","mp121103":"2026-12-05","mp121104":"2026-12-08","mp121202":"2026-12-08","mp121304":"2026-12-09","mp121801":"2026-12-05","mpx_1796479841124796":"2026-12-05"};
+  const statics={}; Object.values(MP_WEEKS_ORIG).forEach(w=>w.days.forEach(d=>d.tasks.forEach(t=>statics[t.id]={t,date:d.date})));
+  const chips=[...Object.keys(statics).filter(id=>statics[id].t.type==='exam'),...(S.mpExtraTasks||[]).filter(t=>t.type==='exam'&&!Array.isArray(t.steps)).map(t=>t.id)];
+  let n=0;
+  chips.forEach(id=>{ const lk=_mpLinkedExam(id); if(!lk) return;
+    const st=[0,1,2,3].map(j=>!!(lk.ex.steps||[])[j]); const doneSt=[0,1,2,3].filter(j=>st[j]); if(!doneSt.length) return;
+    const ext=(S.mpExtraTasks||[]).find(t=>t.id===id); const base=statics[id]?statics[id].t:ext;
+    const cur=s.moves[id]||(statics[id]?statics[id].date:ext&&ext.date);
+    const sess=[...(lk.ex.stepsAt||[]),...(lk.ex.sessions||[]).map(x=>x.date)].filter(x=>x&&x<=t0).sort().pop();
+    const back=orig[id]||(cur>t0&&s.moves[id]?sess:null); if(!back||back>t0) return;
+    if(cur===back&&S.mpStepsOv&&S.mpStepsOv[id]) return;
+    const r=S.mpRenames&&S.mpRenames[id];
+    if(r&&/\s(korr|S3\+4|S3|S2–4|S\d(\+\d)*)$/.test(r.badge||'')){ delete S.mpRenames[id]; }
+    if(statics[id]&&statics[id].date===back) delete s.moves[id]; else s.moves[id]=back;
+    mpKeepDoneSteps(s,id,doneSt,back); n++;
+  });
+  mpSave(s); save(); window._mpExamSplit2=n;
+  if(n) setTimeout(()=>{ try{ window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExams(true); window._mpPlanBatch=false; save(); renderAll();
+    mpShowPlanResult(r.length?r:['Erledigte Schritte sind zurück am Tag, an dem du sie gelöst hast.'],'↩ Erledigte Prüfungsschritte zurück am Lösungstag'); }catch(e){ console.warn(e); } },9500);
+} }catch(e){ console.warn(e); }
 // Einmalig: verschobene/automatisch eingeplante Übungs- und Prüfungseinträge von Arbeitstagen (Mo/Do) wegnehmen
 try{ if(!S._mpWorkdayFix1){ S._mpWorkdayFix1=true; const s=mpState(), t0=ds(new Date());
   const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date,ex:false})))),...(S.mpExtraTasks||[]).map(t=>({t,date:s.moves[t.id]||t.date,ex:true}))];
@@ -9656,13 +9680,15 @@ function mpPlanOpenExams(silent,only){
       const nm=(e.text||k).slice(0,28);
       if(st.every(Boolean)){ if(only) summary.push(`✓ ${nm}: alle Schritte erledigt`); return; }
       const linked=examChips.filter(({t})=>{ const l=linkOf.get(t.id); return l&&l.type==='oe'&&l.key===k&&l.idx===i; });
-      if(!only&&linked.some(({t})=>s.done[t.id])) return;            // im Plan schon abgehakt
+      const missNow=[0,1,2,3].filter(j=>!st[j]);
+      if(!only&&linked.some(({t})=>s.done[t.id]&&missNow.every(j=>mpChipSteps(t.id).includes(j)))) return; // im Plan schon abgehakt
       const fut=linked.filter(({t,date})=>date>=today&&!s.done[t.id]);
       if(fut.length){ if(only) summary.push(`✓ ${mpChipLabel(fut[0].t)} ist schon eingeplant → ${fut[0].date.slice(8,10)}.${fut[0].date.slice(5,7)}.`); return; }
       const sem=oeNormSem(m[2])||((e.text||'').match(/(FS|HS)\s*\d{2}/i)||[''])[0].replace(/\s/g,'').toUpperCase();
       const miss=[0,1,2,3].filter(j=>!st[j]);
       const tag=mpStepTag(miss); const doneSt=[0,1,2,3].filter(j=>st[j]);
-      open.push({k,i,g:m[1],sem,e,tag:doneSt.length?tag:'',miss,doneSt,overdue:linked.sort((a,b)=>a.date.localeCompare(b.date)), first:linked.length?linked[0].date:'9999'}); });
+      const undone=linked.filter(({t})=>!s.done[t.id]).sort((a,b)=>a.date.localeCompare(b.date));
+      open.push({k,i,g:m[1],sem,e,tag:doneSt.length?tag:'',miss,doneSt,overdue:undone,_all:linked.sort((a,b)=>a.date.localeCompare(b.date)), first:linked.length?linked[0].date:'9999'}); });
   }
   // Überfällige zuerst (älteste zuerst), dann noch nie eingeplante
   open.sort((a,b)=>a.first.localeCompare(b.first)||a.sem.localeCompare(b.sem)); const g2=g=>g==='pr'?'PR':'Öff';
@@ -10084,13 +10110,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.85
+//  DONNA JURA — GIST SYNC  v4.86
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.85';
+const DJ_VERSION = '4.86';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
