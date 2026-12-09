@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.70</title>
+<title>⚖️ Donna Jura v4.71</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9356,7 +9356,7 @@ function mpOpenMoveModal(id){
 
 let mpPhase='p2'; // default
 // ── Tagesabschluss-Ampel: wie gut lief der Lerntag? (1 = schlecht … 5 = sehr gut) ──
-const MP_RATE=[null,{c:'#f85149',l:'Schlecht'},{c:'#ff8c42',l:'Eher schlecht'},{c:'#e3b341',l:'Mittel'},{c:'#a2d65a',l:'Gut'},{c:'#3fb950',l:'Sehr gut'}];
+const MP_RATE=[null,{c:'#f85149',l:'Schlecht'},{c:'#ff8c42',l:'Eher schlecht'},{c:'#e3b341',l:'Mittel'},{c:'#c3e33b',l:'Gut'},{c:'#0f9d58',l:'Sehr gut'}];
 function mpDoneOnDay(date){ const da=mpState().doneAt||{}; return Object.values(da).filter(d=>d===date).length; }
 function mpRateDot(date){
   const r=(S.mpDayRating||{})[date], m=MP_RATE[r];
@@ -9369,8 +9369,9 @@ function mpRatePick(date,el){
   const pop=document.createElement('div'); pop.id='mp-rate-pop';
   pop.style.cssText=`position:fixed;left:${Math.min(r.left,innerWidth-230)}px;top:${r.bottom+6}px;z-index:9999;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;box-shadow:0 6px 20px rgba(0,0,0,.5);font-size:11px`;
   pop.innerHTML=`<div style="color:var(--text2);margin-bottom:6px">Wie lief der Lerntag? <span style="opacity:.6">${date.slice(8,10)}.${date.slice(5,7)}.</span></div>
-    <div style="display:flex;gap:7px;align-items:center">${MP_RATE.slice(1).map((m,i)=>`<span onclick="mpRateSet('${date}',${i+1})" title="${m.l}" style="width:20px;height:20px;border-radius:50%;cursor:pointer;background:${m.c};${cur===i+1?'outline:2px solid #fff;outline-offset:2px;':''}"></span>`).join('')}
-    ${cur?`<span onclick="mpRateSet('${date}',0)" title="Bewertung entfernen" style="cursor:pointer;color:var(--text2);margin-left:4px">✕</span>`:''}</div>`;
+    <div style="display:flex;gap:7px;align-items:center">${MP_RATE.slice(1).map((m,i)=>`<span onclick="mpRateSet('${date}',${i+1})" title="${m.l}" style="width:22px;height:22px;border-radius:50%;cursor:pointer;background:${m.c};display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:rgba(0,0,0,.65);${cur===i+1?'outline:2px solid #fff;outline-offset:2px;':''}">${i+1}</span>`).join('')}
+    ${cur?`<span onclick="mpRateSet('${date}',0)" title="Bewertung entfernen" style="cursor:pointer;color:var(--text2);margin-left:4px">✕</span>`:''}</div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text2);opacity:.7;margin-top:4px"><span>schlecht</span><span>sehr gut</span></div>`;
   document.body.appendChild(pop);
   setTimeout(()=>document.addEventListener('click',function h(e){ if(!pop.contains(e.target)){ pop.remove(); document.removeEventListener('click',h);} }),0);
 }
@@ -9738,13 +9739,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.70
+//  DONNA JURA — GIST SYNC  v4.71
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.70';
+const DJ_VERSION = '4.71';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
