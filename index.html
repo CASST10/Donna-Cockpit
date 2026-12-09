@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.82</title>
+<title>⚖️ Donna Jura v4.83</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -3031,7 +3031,7 @@ function studyActiveDays(){
 }
 function streakExcused(dstr){
   const t=S.calDays?.[dstr]; if(t==='work'||t==='free'||t==='half') return true;
-  const wd=new Date(dstr+'T12:00:00').getDay(); if(wd===1||wd===4) return true; // Mo + Do = Arbeitstage
+  const wd=new Date(dstr+'T12:00:00').getDay(); if((wd===1||wd===4)&&!mpNoWorkWeek(dstr)) return true; // Mo + Do = Arbeitstage (ausser Woche vor der Prüfung)
   try{ return mpGetTasksForDay(dstr).some(x=>x.type==='fixed'&&String(x.badge||'').includes('💼')); }catch(e){ return false; }
 }
 function computeStreak(){
@@ -8801,10 +8801,9 @@ const MP_WEEKS = {
       {id:'mp010304',type:'rep',badge:'REFLEX',text:'Fehleranalyse · alles bereit für Prüfungswoche',locked:true},
       {id:'mp010305',type:'fixed',badge:'💤',text:'früh schlafen!',locked:true}]}
   ]},
-  kw1:{label:'KW1',title:'4.–10. Jan',note:'🎯 Mo Probe PR · Di Probe Öff (HS26 F9) · Mi REP · Do REP · Fr 8.1 PRÜFUNG ÖFF · Sa+So letzte PR-Rep',days:[
+  kw1:{label:'KW1',title:'4.–10. Jan',note:'Keine Arbeit diese Woche · 🎯 Mo Probe PR · Di Probe Öff (HS26 F9) · Mi REP · Do REP · Fr 8.1 PRÜFUNG ÖFF · Sa+So letzte PR-Rep',days:[
     {date:'2027-01-04',label:'Mo 4.1',tasks:[
-      {id:'mp010401a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true},
-      {id:'mp010401',type:'probe',badge:'🎯 PROBE PR',text:'HS 25 PR: Probedurchlauf vm vor Arbeit',time:'2h vm',locked:true}]},
+      {id:'mp010401',type:'probe',badge:'🎯 PROBE PR',text:'HS 25 PR: Probedurchlauf (vm, unter Prüfungsbedingungen)',time:'4h vm',locked:true}]},
     {date:'2027-01-05',label:'Di 5.1',tasks:[
       {id:'mp010501',type:'probe',badge:'🎯 HS26 PK Öff',text:'HS 26 Öff Probeprüfung (= Übung F9): Probedurchlauf (5h)',time:'5h vm',locked:true},
       {id:'mp010502',type:'rep',badge:'REP',text:'Fehler aus Probe sofort analysieren',time:'2h nm'},
@@ -8813,8 +8812,7 @@ const MP_WEEKS = {
       {id:'mp010601',type:'rep',badge:'REP PR',text:'PR: schwächste Themen repetieren',time:'4h vm'},
       {id:'mp010602',type:'rep',badge:'REP Öff',text:'Öff: schwächste Themen repetieren',time:'3h nm'}]},
     {date:'2027-01-07',label:'Do 7.1',tasks:[
-      {id:'mp010701a',type:'fixed',badge:'💼',text:'Arbeit (vm)',locked:true},
-      {id:'mp010701',type:'rep',badge:'💤',text:'Nach Arbeit: Ruhe, früh schlafen — morgen Öff-Prüfung!',locked:true}]},
+      {id:'mp010701',type:'rep',badge:'💤',text:'Abend: Ruhe, früh schlafen — morgen Öff-Prüfung!',locked:true}]},
     {date:'2027-01-08',label:'Fr 8.1',tasks:[
       {id:'mp010801',type:'exam',badge:'🎓 PRÜFUNG ÖFF',text:'ÖFFENTLICHES RECHT — EXAMEN!',locked:true}]},
     {date:'2027-01-09',label:'Sa 9.1',tasks:[
@@ -9364,6 +9362,7 @@ try{ if(!S._mpExamTag1){ S._mpExamTag1=true; const s=mpState(), t0=ds(new Date()
     const b=mpChipLabel(t).replace(/\s+(korr|S3\+4|S3|S2–4)$/,'')+' '+tag;
     S.mpRenames=S.mpRenames||{}; S.mpRenames[t.id]={...(S.mpRenames[t.id]||{}),badge:b,text:(lk.ex.text||b)+' – nur offene Schritte ('+tag+')'}; });
   save(); } }catch(e){ console.warn(e); }
+try{ if(!S._noWorkJan1){ S._noWorkJan1=true; ['2027-01-04','2027-01-07'].forEach(d=>{ if(S.calDays&&S.calDays[d]==='work') delete S.calDays[d]; }); save(); } }catch(e){}
 // Einmalig: verschobene/automatisch eingeplante Übungs- und Prüfungseinträge von Arbeitstagen (Mo/Do) wegnehmen
 try{ if(!S._mpWorkdayFix1){ S._mpWorkdayFix1=true; const s=mpState(), t0=ds(new Date());
   const all=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date,ex:false})))),...(S.mpExtraTasks||[]).map(t=>({t,date:s.moves[t.id]||t.date,ex:true}))];
@@ -9581,11 +9580,13 @@ function mpPlanOpenExercises(silent,only){
   if(!silent){ renderAll(); notify(moved+added?`🗺 ${added} neu eingeplant, ${moved} verschoben`:'✓ Alle offenen Übungsschritte sind schon eingeplant'); }
   return summary;
 }
+// Woche vor der 1. Prüfung (ab Mo 4.1.2027): keine Arbeit → Mo/Do normale Lerntage
+function mpNoWorkWeek(d){ return d>='2027-01-04'&&d<='2027-01-11'; }
 // Arbeitstage (Mo/Do, Kalender: Arbeit/frei) → keine zusätzlichen Lern-Einträge; halber Tag → max. 1
 function mpPlanCap(d,kind){
   if(d==='2027-01-08'||d==='2027-01-11') return 0;
   const t=S.calDays?.[d]; if(t==='work'||t==='free') return 0;
-  const wd=new Date(d+'T12:00:00').getDay(); if(wd===1||wd===4) return 0;
+  const wd=new Date(d+'T12:00:00').getDay(); if((wd===1||wd===4)&&!mpNoWorkWeek(d)) return 0;
   try{ if(mpGetTasksForDay(d).some(x=>x.type==='fixed'&&String(x.badge||'').includes('💼'))) return 0; }catch(e){}
   if(t==='half') return 1;
   return kind==='exam'?2:3;
@@ -9909,7 +9910,7 @@ function renderMasterplan(){
             const day=wk.days.find(x=>x.date===dateStr)
               || Object.values(MP_WEEKS).flatMap(w=>w.days).find(x=>x.date===dateStr)
               || {date:dateStr,tasks:[]};
-            const isWork=(i===0||i===3); // Mo=0, Do=3
+            const isWork=(i===0||i===3)&&!mpNoWorkWeek(dateStr); // Mo=0, Do=3 (nicht in der Woche vor der Prüfung)
             if(!day){
               cells.push(`<div style="background:${isWork?'rgba(255,150,50,.06)':'rgba(255,255,255,.02)'};border:1px solid ${isWork?'rgba(255,150,50,.2)':'rgba(255,255,255,.04)'};border-radius:6px;min-height:70px;padding:4px;opacity:.3">
                 <div style="font-size:10px;color:var(--text2)">${d.getDate()}</div>
@@ -10035,13 +10036,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.82
+//  DONNA JURA — GIST SYNC  v4.83
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.82';
+const DJ_VERSION = '4.83';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
