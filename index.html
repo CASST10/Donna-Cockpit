@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.83</title>
+<title>⚖️ Donna Jura v4.84</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9380,6 +9380,7 @@ try{ if(!S._mpWorkdayFix1){ S._mpWorkdayFix1=true; const s=mpState(), t0=ds(new 
   if(out.length) setTimeout(()=>{ S.mpLastPlan={date:t0,ids:bad.filter(b=>s.moves[b.t.id]!==b.date).map(b=>b.t.id)}; save(); renderAll(); mpShowPlanResult(out,'💼 Von Arbeitstagen (Mo/Do) weggenommen'); },1500);
 } }catch(e){ console.warn(e); }
 setTimeout(()=>{ try{ if(!S._mpPlanOpenExam1){ S._mpPlanOpenExam1=true; window._mpPlanBatch=true; const r=mpPlanOpenExams(true); window._mpPlanBatch=false; window._mpPlanExamSummary=r; save(); renderAll(); if(r.length) mpShowPlanResult(r,'🗺 Offene Prüfungen eingeplant'); } }catch(e){ console.warn(e); } }, 9000);
+setTimeout(()=>{ try{ if(!S._mpExBy2012){ S._mpExBy2012=true; S._mpPlanOpenEx1=true; window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExercises(true); window._mpPlanBatch=false; window._mpPlanSummary=r; save(); renderAll(); if(r.length) mpShowPlanResult(r,'📌 Übungen bis 20.12. eingeplant – danach Fokus Prüfungen'); } }catch(e){ console.warn(e); } }, 8000);
 setTimeout(()=>{ try{ if(!S._mpPlanOpenEx1){ S._mpPlanOpenEx1=true; const r=mpPlanOpenExercises(true); window._mpPlanSummary=r; renderAll(); if(r.length) notify('🗺 Offene Übungen eingeplant: '+r.length+' Einträge'); } }catch(e){ console.warn(e); } }, 8000);
 try{ if(!S._mpAddHS15PR){ S._mpAddHS15PR=true; oeAddToMp('pr_HS15','2026-12-05',true); save(); } }catch(e){}
 // Einmalig: früher im Masterplan separat abgehakte Prüfungsschritte in die Prüfungsansicht übernehmen
@@ -9517,9 +9518,16 @@ function mpRateSummary(){
 }
 // ── Offene Übungsschritte automatisch in die nächsten Tage einplanen ──
 // Überfällige, nicht erledigte Übungs-Einträge werden nach vorne verschoben; was dann noch fehlt, wird neu eingeplant.
+// Übungen (lösen/korr) nur bis 20.12. – danach Fokus Prüfungen.
+const MP_EX_LAST='2026-12-20';
 function mpPlanOpenExercises(silent,only){
-  const s=mpState(), today=ds(new Date()); const planned=[];
-  const lastDay={oeff:'2027-01-06', pr:'2027-01-09'};
+  // Pro Tag so viele Übungsschritte wie nötig, damit alles bis 20.12. passt – gleichmässig verteilt
+  let c=3; while(c<12&&mpPlanOpenExercises_(true,only,{cap:c,dry:true}).overflow>0) c++;
+  return mpPlanOpenExercises_(silent,only,{cap:c}).summary;
+}
+function mpPlanOpenExercises_(silent,only,opt){
+  const s=mpState(), today=ds(new Date()); const planned=[]; let overflow=0;
+  const lastDay={oeff:MP_EX_LAST, pr:MP_EX_LAST};
   const allChips=()=>{ const out=[];
     for(const wk of Object.values(MP_WEEKS)) for(const day of wk.days) for(const t of day.tasks) out.push({t, date:s.moves[t.id]||day.date});
     for(const t of (S.mpExtraTasks||[])) if(!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id))) out.push({t, date:s.moves[t.id]||t.date});
@@ -9539,9 +9547,9 @@ function mpPlanOpenExercises(silent,only){
   }
   // Kapazität je Tag (Übungs-Einträge)
   const load={}; allChips().forEach(({t,date})=>{ if(t.type==='pr'||t.type==='oeff') load[date]=(load[date]||0)+1; });
-  const cap=d=>mpPlanCap(d,'ex');
+  const cap=d=>{ const c=mpPlanCap(d,'ex'); return c&&d<=MP_EX_LAST?Math.max(c,opt.cap):c; };
   const nextSlot=(from,g)=>{ const d=new Date(from+'T12:00:00'); for(let i=0;i<60;i++){ const k=ds(d); if(k>lastDay[g]) break; if((load[k]||0)<cap(k)){ load[k]=(load[k]||0)+1; return k; } d.setDate(d.getDate()+1); }
-    const b=new Date(lastDay[g]+'T12:00:00'); for(let i=0;i<14;i++){ const k=ds(b); if(cap(k)>0){ load[k]=(load[k]||0)+1; return k; } b.setDate(b.getDate()-1); } return lastDay[g]; };
+    overflow++; const b=new Date(lastDay[g]+'T12:00:00'); for(let i=0;i<14;i++){ const k=ds(b); if(cap(k)>0){ load[k]=(load[k]||0)+1; return k; } b.setDate(b.getDate()-1); } return lastDay[g]; };
   const addDays=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return ds(x); };
   const start=addDays(today,1);
   let moved=0, added=0; const summary=[];
@@ -9555,9 +9563,9 @@ function mpPlanOpenExercises(silent,only){
     // Einheiten: bestehende Einträge (künftig = fix, überfällig = neu terminieren) + fehlende Schritte
     const units=[]; const covered=new Set();
     linked.forEach(({t,date})=>{ const st=mpChipSteps(t.id).filter(j=>missing.includes(j)); if(!st.length) return;
-      st.forEach(j=>covered.add(j)); units.push({min:Math.min(...st), t, date, fixed:date>=today}); });
+      st.forEach(j=>covered.add(j)); units.push({min:Math.min(...st), t, date, fixed:date>=today&&(date<=lastDay[o.g]||/class/i.test(mpChipLabel(t)))}); });
     // Ist etwas überfällig, wird die ganze Übung neu gereiht (ausser class-Termine – die sind fix)
-    if(units.some(u=>u.t&&u.date<today)) units.forEach(u=>{ if(u.t&&u.fixed&&!/class/i.test(mpChipLabel(u.t))) u.fixed=false; });
+    if(units.some(u=>u.t&&!u.fixed)) units.forEach(u=>{ if(u.t&&u.fixed&&!/class/i.test(mpChipLabel(u.t))) u.fixed=false; });
     const rest=missing.filter(j=>!covered.has(j)); const has=j=>rest.includes(j);
     if(has(0)||has(1)) units.push({min:0, mk:['lösen','lösen (Schritte 1+2)',[0,1]]});
     if(has(2)&&has(3)) units.push({min:2, mk:['S3+4','Musterlösung vergleichen + korr/Gesetz (Schritte 3+4)',[2,3]]});
@@ -9569,6 +9577,7 @@ function mpPlanOpenExercises(silent,only){
     for(const u of units){
       if(u.fixed){ if(u.date>=cursor) cursor=addDays(u.date,0); continue; }
       const nd=nextSlot(cursor,o.g); cursor=addDays(nd,1);
+      if(opt.dry) continue;
       if(u.t){ s.moves[u.t.id]=nd; moved++; planned.push(u.t.id); summary.push(`↪ ${mpChipLabel(u.t)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
       else { const [tag,txt,steps]=u.mk; const id='mpx_'+Date.now()+Math.floor(Math.random()*1e6);
         S.mpExtraTasks=S.mpExtraTasks||[];
@@ -9576,9 +9585,10 @@ function mpPlanOpenExercises(silent,only){
         added++; planned.push(id); summary.push(`＋ ${o.sem} ${label(o.g)} F${o.n} ${tag} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
     }
   }
+  if(opt.dry) return {overflow};
   mpSave(s); mpMarkPlanned(planned); save();
   if(!silent){ renderAll(); notify(moved+added?`🗺 ${added} neu eingeplant, ${moved} verschoben`:'✓ Alle offenen Übungsschritte sind schon eingeplant'); }
-  return summary;
+  return {summary};
 }
 // Woche vor der 1. Prüfung (ab Mo 4.1.2027): keine Arbeit → Mo/Do normale Lerntage
 function mpNoWorkWeek(d){ return d>='2027-01-04'&&d<='2027-01-11'; }
@@ -9588,6 +9598,7 @@ function mpPlanCap(d,kind){
   const t=S.calDays?.[d]; if(t==='work'||t==='free') return 0;
   const wd=new Date(d+'T12:00:00').getDay(); if((wd===1||wd===4)&&!mpNoWorkWeek(d)) return 0;
   try{ if(mpGetTasksForDay(d).some(x=>x.type==='fixed'&&String(x.badge||'').includes('💼'))) return 0; }catch(e){}
+  if(kind==='ex'&&d>MP_EX_LAST) return 0;
   if(t==='half') return 1;
   return kind==='exam'?2:3;
 }
@@ -10036,13 +10047,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.83
+//  DONNA JURA — GIST SYNC  v4.84
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.83';
+const DJ_VERSION = '4.84';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
