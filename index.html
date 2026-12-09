@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.78</title>
+<title>⚖️ Donna Jura v4.79</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9350,6 +9350,7 @@ try{ if(!S._prFS08FS14){ S._prFS08FS14=true; S.oldExams=S.oldExams||{};
   const yr=x=>parseInt(x.replace(/[A-Z]+/g,'')), sm=x=>x.startsWith('FS')?0:1;
   S.oldExamSemesters=[...new Set([...(S.oldExamSemesters||[]),'FS08','FS14'])].sort((a,b)=>yr(a)-yr(b)||sm(a)-sm(b));
   save(); mpApplyExamExclusions(); } }catch(e){}
+setTimeout(()=>{ try{ if(!S._mpPlanOpenEx1){ S._mpPlanOpenEx1=true; const r=mpPlanOpenExercises(true); window._mpPlanSummary=r; renderAll(); if(r.length) notify('🗺 Offene Übungen eingeplant: '+r.length+' Einträge'); } }catch(e){ console.warn(e); } }, 8000);
 try{ if(!S._mpAddHS15PR){ S._mpAddHS15PR=true; oeAddToMp('pr_HS15','2026-12-05',true); save(); } }catch(e){}
 // Einmalig: früher im Masterplan separat abgehakte Prüfungsschritte in die Prüfungsansicht übernehmen
 try{ if(!S._mpExamProgMigrated){
@@ -9483,6 +9484,68 @@ function mpRateSummary(){
     return `<div style="display:flex;gap:6px;align-items:center"><span style="width:9px;height:9px;border-radius:50%;background:${MP_RATE[v].c};display:inline-block"></span><span style="min-width:72px">${MP_RATE[v].l}</span><span style="opacity:.75">${ds_.length} Tag${ds_.length>1?'e':''} · Ø ${avg.toFixed(1)} erledigt</span></div>`; }).join('');
   return `<div style="font-size:10px;color:var(--text2);display:flex;flex-direction:column;gap:3px;justify-content:center;border-left:1px solid var(--border);padding-left:14px">
     <div style="font-size:9px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px">Tagesabschluss</div>${rows}</div>`;
+}
+// ── Offene Übungsschritte automatisch in die nächsten Tage einplanen ──
+// Überfällige, nicht erledigte Übungs-Einträge werden nach vorne verschoben; was dann noch fehlt, wird neu eingeplant.
+function mpPlanOpenExercises(silent){
+  const s=mpState(), today=ds(new Date());
+  const lastDay={oeff:'2027-01-06', pr:'2027-01-09'};
+  const allChips=()=>{ const out=[];
+    for(const wk of Object.values(MP_WEEKS)) for(const day of wk.days) for(const t of day.tasks) out.push({t, date:s.moves[t.id]||day.date});
+    for(const t of (S.mpExtraTasks||[])) if(!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id))) out.push({t, date:s.moves[t.id]||t.date});
+    return out; };
+  const exKey=(k,i)=>k+'#'+i;
+  // Fallnummer
+  const fallNo=(list,i)=>{ const m=(list[i].text||'').match(/^\s*F(?:all)?\s*(\d+)/i); if(m) return +m[1];
+    return list.some(e=>/^\s*F(?:all)?\s*\d+/i.test(e.text||''))?null:i+1; };
+  // Offene Übungen
+  const open=[];
+  for(const [k,list] of Object.entries(S.exercises||{})){
+    const m=k.match(/^(pr|oeff)_((?:FS|HS)\d{2})$/); if(!m) continue;
+    (list||[]).forEach((e,i)=>{ const st=[0,1,2,3].map(j=>!!(e.steps||[])[j]); if(st.every(Boolean)) return;
+      const n=fallNo(list,i); if(n==null) return; if(m[1]==='oeff'&&n===9) return; // Öff F9 = Probeprüfung
+      open.push({k,i,g:m[1],sem:m[2],n,st,text:(e.text||'').replace(/^\s*F(?:all)?\s*\d+\s*[:;.\-–]?\s*/i,'')}); });
+  }
+  // Kapazität je Tag (Übungs-Einträge)
+  const load={}; allChips().forEach(({t,date})=>{ if(t.type==='pr'||t.type==='oeff') load[date]=(load[date]||0)+1; });
+  const cap=d=>{ const wd=new Date(d+'T12:00:00').getDay(); return (wd===1||wd===4)?1:3; };
+  const nextSlot=(from,g)=>{ const d=new Date(from+'T12:00:00'); for(let i=0;i<60;i++){ const k=ds(d); if(k>lastDay[g]) return lastDay[g]; if((load[k]||0)<cap(k)){ load[k]=(load[k]||0)+1; return k; } d.setDate(d.getDate()+1); } return lastDay[g]; };
+  const addDays=(d,n)=>{ const x=new Date(d+'T12:00:00'); x.setDate(x.getDate()+n); return ds(x); };
+  const start=addDays(today,1);
+  let moved=0, added=0; const summary=[];
+  // laufendes Semester zuerst (HS26), dann Nachholen (FS26); PR/Öff abwechselnd nach Fallnummer
+  // laufendes Semester zuerst (HS26), darin ungelöste Übungen zuerst; dann Nachholen (FS26)
+  open.sort((a,b)=>b.sem.localeCompare(a.sem)||((a.st[0]?1:0)-(b.st[0]?1:0))||a.n-b.n||(a.g==='oeff'?-1:1));
+  const label=g=>g==='pr'?'PR':'Öff';
+  for(const o of open){
+    const missing=[0,1,2,3].filter(j=>!o.st[j]);
+    const linked=allChips().filter(({t})=>{ if(s.done[t.id]) return false; const l=mpFindLinked(t.id); return l&&l.type==='ex'&&l.key===o.k&&l.idx===o.i; });
+    // Einheiten: bestehende Einträge (künftig = fix, überfällig = neu terminieren) + fehlende Schritte
+    const units=[]; const covered=new Set();
+    linked.forEach(({t,date})=>{ const st=mpChipSteps(t.id).filter(j=>missing.includes(j)); if(!st.length) return;
+      st.forEach(j=>covered.add(j)); units.push({min:Math.min(...st), t, date, fixed:date>=today}); });
+    // Ist etwas überfällig, wird die ganze Übung neu gereiht (ausser class-Termine – die sind fix)
+    if(units.some(u=>u.t&&u.date<today)) units.forEach(u=>{ if(u.t&&u.fixed&&!/class/i.test(mpChipLabel(u.t))) u.fixed=false; });
+    const rest=missing.filter(j=>!covered.has(j)); const has=j=>rest.includes(j);
+    if(has(0)||has(1)) units.push({min:0, mk:['lösen','lösen (Schritte 1+2)',[0,1]]});
+    if(has(2)&&has(3)) units.push({min:2, mk:['S3+4','Musterlösung vergleichen + korr/Gesetz (Schritte 3+4)',[2,3]]});
+    else if(has(2)) units.push({min:2, mk:['S3','Musterlösung vergleichen (Schritt 3)',[2]]});
+    else if(has(3)) units.push({min:3, mk:['korr','korr + Gesetz (Schritt 4)',[3]]});
+    units.sort((x,y)=>x.min-y.min);
+    let cursor=start;
+    for(const u of units){
+      if(u.fixed){ if(u.date>=cursor) cursor=addDays(u.date,0); continue; }
+      const nd=nextSlot(cursor,o.g); cursor=addDays(nd,1);
+      if(u.t){ s.moves[u.t.id]=nd; moved++; summary.push(`↪ ${mpChipLabel(u.t)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
+      else { const [tag,txt,steps]=u.mk; const id='mpx_'+Date.now()+Math.floor(Math.random()*1e6);
+        S.mpExtraTasks=S.mpExtraTasks||[];
+        S.mpExtraTasks.push({id,type:o.g,badge:`${o.sem} ${label(o.g)} F${o.n} ${tag}`,text:`${label(o.g)} ${o.sem} F${o.n} ${o.text} – ${txt}`,date:nd,time:steps.length>=2?'1.5h':'1h'});
+        added++; summary.push(`＋ ${o.sem} ${label(o.g)} F${o.n} ${tag} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
+    }
+  }
+  mpSave(s); save();
+  if(!silent){ renderAll(); notify(moved+added?`🗺 ${added} neu eingeplant, ${moved} verschoben`:'✓ Alle offenen Übungsschritte sind schon eingeplant'); }
+  return summary;
 }
 function mpTypeColor(type){
   if(type==='pr') return '#58a6ff';
@@ -9784,6 +9847,7 @@ function renderMasterplan(){
       </div>
       ${mpRateSummary()}
       <div style="font-size:10px;color:var(--text2);display:flex;flex-direction:column;gap:3px;justify-content:center;border-left:1px solid var(--border);padding-left:14px">
+        <button onclick="mpPlanOpenExercises()" title="Alle Übungen mit offenen Schritten in die nächsten Tage einplanen (Überfälliges wird nach vorne verschoben)" style="align-self:flex-start;font-size:10px;padding:2px 8px;margin-bottom:4px;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.35);border-radius:5px;color:var(--accent);cursor:pointer">📌 Offene Übungen einplanen</button>
         <div style="font-size:9px;font-weight:700;color:var(--text2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px">Schritte (S1–S4)</div>
         <div style="display:flex;gap:5px;align-items:center"><span style="font-size:9px;font-weight:700;color:var(--accent);min-width:16px">S1</span><span style="font-size:9px">Sachverhalt lesen &amp; strukturieren</span></div>
         <div style="display:flex;gap:5px;align-items:center"><span style="font-size:9px;font-weight:700;color:var(--accent);min-width:16px">S2</span><span style="font-size:9px">Eigenständig lösen (kein Blick in Lösung)</span></div>
@@ -9834,13 +9898,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.78
+//  DONNA JURA — GIST SYNC  v4.79
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.78';
+const DJ_VERSION = '4.79';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
