@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.88</title>
+<title>⚖️ Donna Jura v4.89</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -3366,7 +3366,7 @@ function renderDashboard() {
       <div style="font-size:11px;color:#a8794a;margin:-2px 0 5px">🗺 Heute im Masterplan · ${_mpDone}/${_mpT.length} erledigt</div>
       ${_mpT.length?[..._mpOpen,..._mpT.filter(t=>mpIsDoneShown(t,_mpS))].map(t=>{const d=mpIsDoneShown(t,_mpS),c=mpTypeColor(t.type);return `<div style="display:flex;align-items:center;gap:7px;margin-bottom:4px;padding:4px 7px;background:${d?'transparent':mpTypeBg(t.type)};border-radius:5px;${d?'opacity:.45':''}">
         <span onclick="mpToggleDone('${t.id}')" title="Abhaken" style="width:13px;height:13px;border-radius:3px;border:1.5px solid ${c};flex-shrink:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#000;background:${d?c:'transparent'}">${d?'✓':''}</span>
-        <span style="font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${d?'text-decoration:line-through;':''}">${_mpTxt(t)}</span>
+        <span style="font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;${d?'text-decoration:line-through;':''}">${_mpTxt(t)}${mpExSuffixHtml(t.id,9).replace(/ · [^<]*/,'')}</span>
         ${t.time?`<span style="font-size:10px;color:var(--text2);flex-shrink:0">${t.time}</span>`:''}
       </div>`;}).join(''):'<div style="font-size:13px;color:var(--text2);padding:2px 0">Heute ist nichts im Masterplan eingeplant.</div>'}
       <div onclick="switchTab('masterplan')" style="font-size:11px;color:#c17a3a;cursor:pointer;margin-top:3px">Masterplan öffnen →</div>
@@ -3686,7 +3686,7 @@ function renderHeuteMp(today){
         <div style="flex:1;min-width:0">
           <div class="todo-text ${d?'done-text':''}">${txt}</div>
           <div style="margin-top:2px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-            <span style="font-size:10px;padding:0 6px;border-radius:4px;background:${mpTypeBg(t.type)};color:${col}">${lbl}</span>
+            <span style="font-size:10px;padding:0 6px;border-radius:4px;background:${mpTypeBg(t.type)};color:${col}">${lbl}${mpExSuffixHtml(t.id,9)}</span>
             ${t.time?`<span class="muted" style="font-size:10px">⏱ ${t.time}</span>`:''}
           </div>
         </div>
@@ -4877,7 +4877,8 @@ function renderExerciseList(group) {
                             onkeydown="if(event.key==='Enter'){S.exercises['${key}'][${i}].text=this.value.trim()||S.exercises['${key}'][${i}].text;window['ex_edit_ov_${key}_${i}']=false;save();renderAll();}if(event.key==='Escape'){window['ex_edit_ov_${key}_${i}']=false;renderAll();}"
                             onblur="S.exercises['${key}'][${i}].text=this.value.trim()||S.exercises['${key}'][${i}].text;window['ex_edit_ov_${key}_${i}']=false;save();renderAll();">`
                         : `<span style="cursor:text" title="Klick ✎ zum Bearbeiten" ondblclick="window['ex_edit_ov_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('ex-ov-inp-${key}-${i}');if(el){el.focus();el.select();}},50)">${ex.text}</span>
-                           <button onclick="event.stopPropagation();window['ex_edit_ov_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('ex-ov-inp-${key}-${i}');if(el){el.focus();el.select();}},50)" title="Namen bearbeiten" style="margin-left:4px;background:none;border:none;color:var(--text2);cursor:pointer;font-size:10px;opacity:.5;padding:0 1px" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.5'">✎</button>`
+                           <button onclick="event.stopPropagation();window['ex_edit_ov_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('ex-ov-inp-${key}-${i}');if(el){el.focus();el.select();}},50)" title="Namen bearbeiten" style="margin-left:4px;background:none;border:none;color:var(--text2);cursor:pointer;font-size:10px;opacity:.5;padding:0 1px" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.5'">✎</button>
+                           <button onclick="event.stopPropagation();exPickTopics('${key}',${i})" title="Themengebiet(e) wählen" style="background:none;border:none;cursor:pointer;font-size:10px;opacity:${(ex.topics||[]).length?'.9':'.5'};padding:0 2px">🏷</button> ${exTopicPills(ex.topics,9)}`
                       }
                       ${ex.sessions&&ex.sessions.length>0?`<span style="font-size:9px;color:var(--accent2);margin-left:4px;opacity:.7">⏱${ex.sessions.reduce((a,s)=>a+s.mins,0)}m</span>`:''}
                     </td>
@@ -4926,6 +4927,7 @@ function renderExerciseList(group) {
                         onblur="S.exercises['${key}'][${i}].text=this.value.trim()||S.exercises['${key}'][${i}].text;window['ex_edit_${key}_${i}']=false;save();renderAll();">`
                     : `<span style="flex:1;font-size:11px;font-weight:600;${allStepsDone?'text-decoration:line-through;color:var(--text2)':''}cursor:text" title="Doppelklick oder ✎ zum Bearbeiten" ondblclick="window['ex_edit_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('ex-edit-inp-${key}-${i}');if(el){el.focus();el.select();}},30)">${ex.text}</span>
                       <button onclick="event.stopPropagation();window['ex_edit_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('ex-edit-inp-${key}-${i}');if(el){el.focus();el.select();}},30)" title="Namen bearbeiten" style="background:none;border:none;color:var(--text2);cursor:pointer;font-size:11px;opacity:.45;padding:0 2px;flex-shrink:0" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.45'">✎</button>
+                      <button onclick="event.stopPropagation();exPickTopics('${key}',${i})" title="Themengebiet(e) wählen" style="background:none;border:none;cursor:pointer;font-size:11px;opacity:${(ex.topics||[]).length?'.9':'.45'};padding:0 2px;flex-shrink:0">🏷</button><span style="display:inline-flex;gap:3px;flex-wrap:wrap;flex-shrink:0">${exTopicPills(ex.topics,9)}</span>
                       ${ex.sessions&&ex.sessions.length>0?'<span style="font-size:9px;color:var(--accent2);background:rgba(63,185,80,.15);border:1px solid rgba(63,185,80,.25);border-radius:3px;padding:1px 5px;flex-shrink:0;white-space:nowrap">⏱ '+ex.sessions.reduce((a,s)=>a+s.mins,0)+'min</span>':''}
                     `}
                   <span style="font-size:9px;color:${allStepsDone?'var(--accent2)':'var(--text2)'};flex-shrink:0">✓${stepsDone2}/4</span>
@@ -9176,6 +9178,43 @@ function mpSyncToTraining(chipId, isDone){
 // isDone: whether all steps of that entry are now done
 // Beschriftung eines Masterplan-Eintrags für den Abgleich: umbenannte Badge zuerst;
 // fehlt darin das Semester (z.B. «🎯 PROBE PR»), wird der Text dazugenommen («HS 25 PR: …»)
+// ── Übungen: Kurzname + Themengebiete ─────────────────────────
+const SUBJ_ABBR={zpo:'ZPO',famr:'FamR',persr:'PersR',mobsr:'SachR',einlzgb:'ZGB-Einl',orbt:'OR-BT',orat:'OR-AT',grundr2:'GR 2',oeffvr:'VerfR',verwr2:'VerwR 2',euror:'EuR',storg2:'StOrg 2',verwr1:'VerwR 1',voelkr:'VölkR',storg1:'StOrg 1',grundr1:'GR 1'};
+function exShortName(text){
+  let t=String(text||'').replace(/^\s*F(?:all)?\s*\d+\s*[:;.\-–]?\s*/i,'').split(/\s\(|_|…|\s[–-]\s/)[0].replace(/\s+/g,' ').trim();
+  if(t.length>24){ const c=t.slice(0,24); t=(c.lastIndexOf(' ')>10?c.slice(0,c.lastIndexOf(' ')):c)+'…'; }
+  return t;
+}
+function exTopicPills(topics,size){
+  return (topics||[]).filter(k=>SUBJECTS[k]).map(k=>`<span title="${SUBJECTS[k].name}" style="font-size:${size||8}px;font-weight:600;padding:0 4px;border-radius:3px;background:${SUBJECTS[k].bg};color:${SUBJECTS[k].tc};white-space:nowrap">${SUBJ_ABBR[k]||k}</span>`).join(' ');
+}
+// Anhang für Masterplan-Einträge, die mit einer Übung verknüpft sind: « · Kurzname» + Themen
+function mpExSuffixHtml(id,size){
+  try{ const t=(S.mpExtraTasks||[]).find(x=>x.id===id)||Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks)).find(x=>x.id===id);
+    if(!t||(t.type!=='pr'&&t.type!=='oeff')) return '';
+    const l=mpFindLinked(id); if(!l||l.type!=='ex') return '';
+    const e=(S.exercises[l.key]||[])[l.idx]; if(!e) return '';
+    const n=exShortName(e.text), tp=exTopicPills(e.topics,size);
+    return `<span style="font-weight:400;opacity:.8"> · ${n.replace(/</g,'&lt;')}</span>${tp?' '+tp:''}`;
+  }catch(e){ return ''; }
+}
+// Themengebiete einer Übung auswählen (mehrere möglich)
+function exPickTopics(key,i){
+  const e=(S.exercises[key]||[])[i]; if(!e) return;
+  const g=key.startsWith('oeff')?'oeff':'pr'; const subs=Object.entries(SUBJECTS).filter(([k,v])=>v.group===g);
+  const sel=new Set(e.topics||[]);
+  const m=document.createElement('div');
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
+  m.onclick=ev=>{ if(ev.target===m) m.remove(); };
+  m.innerHTML=`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:18px;width:100%;max-width:380px">
+    <div style="font-weight:600;font-size:14px;margin-bottom:2px">🏷 Themengebiete</div>
+    <div style="font-size:11px;color:var(--text2);margin-bottom:10px">${String(e.text||'').replace(/</g,'&lt;')} · mehrere möglich</div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${subs.map(([k,v])=>`<label style="display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap;padding:4px 8px;border-radius:6px;border:1px solid ${v.tc}55;background:${v.bg};color:${v.tc};cursor:pointer"><input type="checkbox" value="${k}" ${sel.has(k)?'checked':''} style="accent-color:${v.tc}">${v.name}</label>`).join('')}</div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px"><button class="btn btn-secondary btn-sm" data-x="cancel">Abbrechen</button><button class="btn btn-sm" data-x="ok">Speichern</button></div></div>`;
+  m.querySelector('[data-x=cancel]').onclick=()=>m.remove();
+  m.querySelector('[data-x=ok]').onclick=()=>{ e.topics=[...m.querySelectorAll('input:checked')].map(x=>x.value); save(); m.remove(); renderAll(); };
+  document.body.appendChild(m);
+}
 function mpChipLabel(chip){
   const rn=(S.mpRenames||{})[chip.id]||{};
   const badge=rn.badge||chip.badge||'';
@@ -10100,7 +10139,7 @@ function renderMasterplan(){
                   const dispBadge = (S.mpRenames&&S.mpRenames[t.id] ? S.mpRenames[t.id].badge||S.mpRenames[t.id].text.slice(0,10) : t.badge||t.text.slice(0,10));
                   return '<div class="mp-chip" style="position:relative;'+mpPlanHl(t.id)+'font-size:8px;font-weight:500;padding:2px 4px;border-radius:3px;background:'+(t.locked||t.type==='fixed'?'rgba(139,148,158,.1)':bg)+';color:'+(t.locked||t.type==='fixed'?'var(--text2)':col)+';border:1px solid '+(isExtra?col:t.locked||t.type==='fixed'?'rgba(139,148,158,.2)':col+'33')+';'+(done?'opacity:.4;text-decoration:line-through;':'')+';cursor:'+(t.locked?'default':'grab')+';word-break:break-word;line-height:1.3"'
                     +(!t.locked?' draggable="true" ondragstart="mpDragStart(\''+t.id+'\')" ondragend="mpDragEnd()" ondblclick="event.stopPropagation();mpShowEditPopup(\''+t.id+'\',this)" onclick="if(!event.defaultPrevented)mpToggleDone(\''+t.id+'\')" title="'+t.text+(moved?' (verschoben)':'')+' (Doppelklick=bearbeiten)"':'')
-                    +'>'+dispBadge+(moved?'↷':'')+(t.type==='exam'?'<span style="font-size:7px;opacity:.65;margin-left:2px">📄 OK</span>':t.type==='probe'?'<span style="font-size:7px;opacity:.8;margin-left:2px">🎯 PK</span>':'')+((t.type==='exam'||t.type==='probe')&&mpExamNoSolution(t.id)?'<span title="Keine Lösung vorhanden" style="font-size:7px;font-weight:700;margin-left:3px;padding:0 3px;border-radius:2px;background:rgba(248,81,73,.2);color:#ff7b72">ohne Lö</span>':'')+xBtn+'</div>';
+                    +'>'+dispBadge+(moved?'↷':'')+mpExSuffixHtml(t.id,7)+(t.type==='exam'?'<span style="font-size:7px;opacity:.65;margin-left:2px">📄 OK</span>':t.type==='probe'?'<span style="font-size:7px;opacity:.8;margin-left:2px">🎯 PK</span>':'')+((t.type==='exam'||t.type==='probe')&&mpExamNoSolution(t.id)?'<span title="Keine Lösung vorhanden" style="font-size:7px;font-weight:700;margin-left:3px;padding:0 3px;border-radius:2px;background:rgba(248,81,73,.2);color:#ff7b72">ohne Lö</span>':'')+xBtn+'</div>';
                 }).join('')}
               </div>`);
             }
@@ -10184,13 +10223,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.88
+//  DONNA JURA — GIST SYNC  v4.89
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.88';
+const DJ_VERSION = '4.89';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
