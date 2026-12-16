@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.89</title>
+<title>⚖️ Donna Jura v4.90</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9066,7 +9066,9 @@ function mpFindLinked(chipId){
   for(const wk of Object.values(MP_WEEKS)) for(const d of wk.days) for(const t of d.tasks) if(t.id===chipId){badge=t.badge||'';break;}
   if(!badge) for(const t of (S.mpExtraTasks||[])) if(t.id===chipId){badge=t.badge||'';break;}
   if(S.mpRenames&&S.mpRenames[chipId]&&S.mpRenames[chipId].badge) badge=S.mpRenames[chipId].badge;
-  { const c=(S.mpExtraTasks||[]).find(t=>t.id===chipId); if(c&&c.oeLink&&(S.oldExams[c.oeLink.key]||[])[c.oeLink.idx]) return {type:'oe', key:c.oeLink.key, idx:c.oeLink.idx}; }
+  { const c=(S.mpExtraTasks||[]).find(t=>t.id===chipId); if(c&&c.oeLink){ const l=S.oldExams[c.oeLink.key]||[];
+      const j=c.oeLink.text?l.findIndex(e=>e.text===c.oeLink.text):c.oeLink.idx;
+      if(j>=0&&l[j]) return {type:'oe', key:c.oeLink.key, idx:j}; if(c.oeLink.text) return null; } }
   if(!badge) return null;
   { let chip=null; for(const wk of Object.values(MP_WEEKS)) for(const d of wk.days) for(const t of d.tasks) if(t.id===chipId) chip=t;
     if(!chip) chip=(S.mpExtraTasks||[]).find(t=>t.id===chipId);
@@ -9298,7 +9300,7 @@ function mpSyncFromTraining(key, idx, isDone, kind){
 
 // ── Altprüfungen löschen (nicht aussagekräftig) ──
 // S.oeDeleted[key] = gelöschte Einträge (für Wiederherstellen); Masterplan blendet diese Prüfungen aus
-function oeDeletedFor(group){ return Object.keys(S.oeDeleted||{}).filter(k=>k.startsWith(group+'_')); }
+function oeDeletedFor(group){ return Object.keys(S.oeDeleted||{}).filter(k=>{ if(!k.startsWith(group+'_')) return false; const d=S.oeDeleted[k]; const cur=(S.oldExams[d&&d.key]||[]); return (d&&d.items||[]).some(e=>e.isExam!==false&&!cur.some(x=>x.text===e.text)); }); }
 // Altprüfung als Prüfungs-Chip in den Masterplan einplanen (Standard: heute)
 function oeAddToMp(key,date,silent){
   const m=key.match(/^(pr|oeff)_((?:FS|HS)\d{2})$/); if(!m) return false;
@@ -9321,6 +9323,8 @@ function oeDeleteExam(key,i){
     +(others.length?'.':` (inkl. Lösungsdateien von ${sem}).`)+`\n\nÜber «↩ Gelöschte» kannst du sie wiederherstellen.`;
   if(!confirm(msg)) return;
   S.oeDeleted=S.oeDeleted||{};
+  // Grabstein, damit der Sync die gelöschte Prüfung nicht zurückholt
+  S.oeTomb=S.oeTomb||{}; (others.length?[ex]:list).forEach(e=>{ S.oeTomb[key+'|'+(e.text||'')]=Date.now(); });
   if(others.length){
     // Semester hat noch weitere Prüfungen → nur diesen Eintrag entfernen
     S.oeDeleted[key+'#'+Date.now()]={key, items:[ex]};
@@ -9338,7 +9342,8 @@ function oeRestoreMenu(group){
   if(ans===null) return;
   const pick = ans.trim().toLowerCase()==='alle' ? keys : [keys[parseInt(ans)-1]].filter(Boolean);
   pick.forEach(k=>{ const d=S.oeDeleted[k]; if(!d) return;
-    S.oldExams[d.key]=(S.oldExams[d.key]||[]).concat(d.items||[]);
+    S.oeTomb=S.oeTomb||{}; (d.items||[]).forEach(e=>{ S.oeTomb[d.key+'|'+(e.text||'')]=-Date.now(); });
+    S.oldExams[d.key]=(S.oldExams[d.key]||[]).filter(e=>!(d.items||[]).some(x=>x.text===e.text)).concat(d.items||[]);
     const sem=d.key.split('_').slice(1).join('_');
     S.oldExamSemesters=S.oldExamSemesters||[]; if(!S.oldExamSemesters.includes(sem)) S.oldExamSemesters.push(sem);
     delete S.oeDeleted[k]; });
@@ -9361,7 +9366,16 @@ function oeHasExam(g,sem){
   }
   return false;
 }
+// Gelöschte Prüfungen (Grabsteine) aus der Übersicht entfernen – auch wenn ein älterer Sync-Stand sie zurückbringt
+function oeApplyTomb(){
+  const t=S.oeTomb||{}; let ch=false;
+  for(const [k,l] of Object.entries(S.oldExams||{})){
+    const keep=(l||[]).filter(e=>!(t[k+'|'+(e.text||'')]>0)); if(keep.length!==(l||[]).length){ ch=true;
+      if(keep.some(e=>e.isExam!==false)) S.oldExams[k]=keep; else delete S.oldExams[k]; } }
+  return ch;
+}
 function mpApplyExamExclusions(){
+  try{ oeApplyTomb(); }catch(e){}
   const del=S.oeDeleted||{};
   const excluded=new Set(Object.values(del).filter(d=>d&&d.key&&!(S.oldExams[d.key]||[]).some(e=>e.isExam!==false)).map(d=>d.key));
   const hidden=t=>{
@@ -9371,8 +9385,10 @@ function mpApplyExamExclusions(){
     const m=b.match(/(FS|HS)\s?(\d{2})/); if(!m) return false;
     const g=/\bPR\b/.test(b)?'pr':b.includes('ÖFF')?'oeff':null; if(!g) return false;
     if(excluded.has(g+'_'+m[1]+m[2])) return true;
-    // Prüfung, die es in der Prüfungsübersicht (nicht mehr) gibt → im Plan ausblenden
-    if(t.type==='exam'&&/^\s*(FS|HS)\s?\d{2}\s+(PR|ÖFF)\s*$/.test(b)&&!oeHasExam(g,m[1]+m[2])) return true;
+    // Eintrag mit fester Verknüpfung: Prüfung weg → ausblenden
+    if(t.oeLink){ const e=(S.oldExams[t.oeLink.key]||[])[t.oeLink.idx]; if(!e||e.isExam===false||(t.oeLink.text&&e.text!==t.oeLink.text)) return !oeHasExam(g,m[1]+m[2])||!!(t.oeLink.text&&!(S.oldExams[t.oeLink.key]||[]).some(x=>x.text===t.oeLink.text)); return false; }
+    // Prüfung, die es in der Prüfungsübersicht (nicht mehr) gibt → im Plan ausblenden (auch Teil-Einträge wie «korr», «S3+4»)
+    if(t.type==='exam'&&/^\s*(FS|HS)\s?\d{2}\s+(PR|ÖFF)\b/.test(b)&&!oeHasExam(g,m[1]+m[2])) return true;
     return false;
   };
   Object.entries(MP_WEEKS_ORIG).forEach(([wk,w])=>w.days.forEach((d,di)=>{ MP_WEEKS[wk].days[di].tasks=d.tasks.filter(t=>!hidden(t)); }));
@@ -9380,6 +9396,10 @@ function mpApplyExamExclusions(){
   window._mpHiddenExtra=new Set(S.mpExtraTasks.filter(hidden).map(t=>t.id));
 }
 
+try{ if(!S._oeTombSeed1){ S._oeTombSeed1=true; S.oeTomb=S.oeTomb||{};
+  Object.values(S.oeDeleted||{}).forEach(d=>{ if(!d||!d.key) return; const cur=S.oldExams[d.key]||[];
+    (d.items||[]).forEach(e=>{ if(!cur.some(x=>x.text===e.text)) S.oeTomb[d.key+'|'+(e.text||'')]=S.oeTomb[d.key+'|'+(e.text||'')]||Date.now(); }); });
+  save(); } }catch(e){}
 try{ mpApplyExamExclusions(); }catch(e){}
 try{ if(!S._oeSemNorm){ S._oeSemNorm=true;
   Object.keys(S.oldExams||{}).forEach(k=>{ const m=k.match(/^(pr|oeff)_(.+)$/); if(!m) return; const n=m[1]+'_'+oeNormSem(m[2]);
@@ -9814,13 +9834,13 @@ function mpPlanOpenExams(silent,only){
       const oc=o.overdue[o.overdue.length-1]; mpKeepDoneSteps(s,oc.t.id,o.doneSt,oc.date);
       const id='mpx_'+Date.now()+Math.floor(Math.random()*1e6);
       S.mpExtraTasks=S.mpExtraTasks||[];
-      S.mpExtraTasks.push({id,type:'exam',badge,text:(o.e.text||badge)+' – '+what,date:nd,oeLink:{key:o.k,idx:o.i},steps:o.miss}); planned.push(id);
+      S.mpExtraTasks.push({id,type:'exam',badge,text:(o.e.text||badge)+' – '+what,date:nd,oeLink:{key:o.k,idx:o.i,text:o.e.text||''},steps:o.miss}); planned.push(id);
       summary.push(`＋ ${badge} (nur fehlende Schritte; erledigte bleiben am ${oc.date.slice(8,10)}.${oc.date.slice(5,7)}.) → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
     else if(o.overdue.length){ const c=o.overdue[o.overdue.length-1].t; s.moves[c.id]=nd; planned.push(c.id);
       summary.push(`↪ ${mpChipLabel(c)} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
     else { const id='mpx_'+Date.now()+Math.floor(Math.random()*1e6);
       S.mpExtraTasks=S.mpExtraTasks||[];
-      S.mpExtraTasks.push({id,type:'exam',badge,text:(o.e.text||badge)+' – '+what,date:nd,oeLink:{key:o.k,idx:o.i},...(o.tag?{steps:o.miss}:{})}); planned.push(id);
+      S.mpExtraTasks.push({id,type:'exam',badge,text:(o.e.text||badge)+' – '+what,date:nd,oeLink:{key:o.k,idx:o.i,text:o.e.text||''},...(o.tag?{steps:o.miss}:{})}); planned.push(id);
       summary.push(`＋ ${badge} → ${nd.slice(8,10)}.${nd.slice(5,7)}.`); }
   }
   mpSave(s); mpMarkPlanned(planned); save();
@@ -10223,13 +10243,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.89
+//  DONNA JURA — GIST SYNC  v4.90
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.89';
+const DJ_VERSION = '4.90';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
@@ -10318,6 +10338,10 @@ function _mpMergeMoves(L,R){
 function _gMerge(local, remote){
   if(!remote || typeof remote !== 'object') return local;
   if(!local  || typeof local  !== 'object') return remote;
+  const _tomb=(()=>{ const a=local.oeTomb||{}, b=remote.oeTomb||{}, t={}; new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{ const x=a[k]||0, y=b[k]||0; t[k]=Math.abs(x)>=Math.abs(y)?x:y; }); return t; })();
+  const _res=_gMerge_(local, remote); _res.oeTomb=_tomb; return _res;
+}
+function _gMerge_(local, remote){
 
   const out = Object.assign({}, local); // local is base — never loses data
 
@@ -10498,6 +10522,7 @@ async function gistPullNow(force){
       }catch(e){}
     }
     // Lösungstage der Prüfungen + Arbeitstag-Regel nach jedem Sync erneut durchsetzen (sonst überschreibt ein älterer Gist-Stand sie)
+    try{ if(oeApplyTomb()) _needPush=true; mpApplyExamExclusions(); }catch(e){ console.warn(e); }
     try{ if(mpEnforceSolved()) _needPush=true; }catch(e){ console.warn(e); }
 
     // Don't re-render if an input is focused
