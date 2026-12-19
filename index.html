@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.92</title>
+<title>⚖️ Donna Jura v4.93</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5469,9 +5469,12 @@ function _swSelectionHTML(){
               const done=(e.done||(Array.isArray(e.steps)&&e.steps.length&&e.steps.every(Boolean)))?'✓ ':'';
               return done+e.text+(st?' · '+st:'');
             };
-            return groups.length?`<select id="sw-exam-existing" style="width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:5px;color:#fff;font-size:11px;padding:4px 7px;margin-bottom:4px" onchange="swPickExam(this.value)">
+            const due=swTodayDue();
+            const dueHtml=due.length?`<optgroup label="📅 Heute fällig (Masterplan)">${due.map(x=>`<option value="${esc(x.v)}" ${(window.SW_examGroup||'pr_gesamt')===x.g+'_gesamt'&&type===x.type&&cur===x.sem&&window.SW_examName===x.text?'selected':''}>${esc(x.lbl)}</option>`).join('')}</optgroup>`:'';
+            return groups.length||due.length?`<select id="sw-exam-existing" style="width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:5px;color:#fff;font-size:11px;padding:4px 7px;margin-bottom:4px" onchange="swPickExam(this.value)">
               <option value="">— ${type==='ueb'?'Übung':'Altprüfung'} auswählen —</option>
-              ${groups.map(g=>`<optgroup label="${esc(g.sem)}">${g.list.map(e=>`<option value="${esc(g.sem+'||'+e.text)}" ${g.sem===cur&&window.SW_examName===e.text?'selected':''}>${esc(label(e))}</option>`).join('')}</optgroup>`).join('')}
+              ${dueHtml}
+              ${groups.map(g=>`<optgroup label="${esc(g.sem)}">${g.list.map(e=>`<option value="${esc(g.sem+'||'+e.text)}" ${!dueHtml.includes(' selected>')&&g.sem===cur&&window.SW_examName===e.text?'selected':''}>${esc(label(e))}</option>`).join('')}</optgroup>`).join('')}
             </select>`:`<div style="font-size:10px;color:rgba(255,255,255,.4);margin-bottom:4px">Noch keine ${type==='ueb'?'Übungen':'Altprüfungen'} vorhanden — unten neu anlegen.</div>`;
           })()}
           <div style="display:flex;gap:5px;margin-bottom:4px;align-items:center">
@@ -6157,10 +6160,27 @@ function _swSems(type){
 }
 function _swCurSem(type){
   const list=_swSems(type);
+  const grp=(window.SW_examGroup||'pr_gesamt').replace('_gesamt','');
+  const src=type==='ueb'?(S.exercises||{}):(S.oldExams||{});
+  if(window.SW_examSem&&src[grp+'_'+window.SW_examSem]) return window.SW_examSem;
   return list.includes(window.SW_examSem)?window.SW_examSem:(list[0]||'Sonstiges');
+}
+// Heute im Masterplan fällige Übungen/Prüfungen (offen, in Plan-Reihenfolge) für die Stoppuhr-Auswahl
+function swTodayDue(){
+  try{ const s=mpState(); const out=[], seen=new Set();
+    mpGetTasksForDay(ds(new Date())).forEach(t=>{ if(t.locked||t.type==='fixed'||s.done[t.id]) return; if(!['pr','oeff','exam','probe'].includes(t.type)) return;
+      const l=mpFindLinked(t.id); if(!l||(l.type!=='ex'&&l.type!=='oe')) return;
+      const list=(l.type==='ex'?S.exercises:S.oldExams)[l.key]||[]; const e=list[l.idx]; if(!e) return;
+      const id=l.key+'#'+l.idx; if(seen.has(id)) return; seen.add(id);
+      const g=l.key.split('_')[0], sem=l.key.slice(g.length+1);
+      out.push({v:'mp::'+g+'::'+(l.type==='ex'?'ueb':'alt')+'::'+sem+'||'+e.text, lbl:mpChipLabel(t)+' · '+(l.type==='ex'?exShortName(e.text):e.text), g, type:l.type==='ex'?'ueb':'alt', sem, text:e.text}); });
+    return out; }catch(e){ return []; }
 }
 function swPickExam(v){
   if(!v){ window.SW_examName=''; renderAll(); return; }
+  if(v.startsWith('mp::')){ const [,g,type,rest]=v.split('::'); const i=rest.indexOf('||');
+    window.SW_examGroup=g+'_gesamt'; window.SW_examType=type; window.SW_examSem=rest.slice(0,i); window.SW_examName=rest.slice(i+2);
+    renderAll(); if(typeof _pomoPushNow==='function') _pomoPushNow(); return; }
   const i=v.indexOf('||');
   window.SW_examSem=v.slice(0,i); window.SW_examName=v.slice(i+2);
   renderAll();
@@ -10257,13 +10277,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.92
+//  DONNA JURA — GIST SYNC  v4.93
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.92';
+const DJ_VERSION = '4.93';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
