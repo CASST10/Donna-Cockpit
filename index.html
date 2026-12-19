@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.91</title>
+<title>⚖️ Donna Jura v4.92</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -3196,7 +3196,20 @@ function switchTab(tab) {
   renderAll();
 }
 
+// Monkeytype im Pomodoro erfasst → Monkeytype-Eintrag dieses Tages im Masterplan abhaken (einmal pro Tag;
+// wird er danach von Hand wieder aufgehoben, bleibt er offen)
+function mpSyncMonkeytype(){
+  try{
+    const days=[...new Set((S.pomodoros||[]).filter(p=>p.subject==='monkeytype'&&(p.mins||0)>=1).map(p=>p.date))];
+    if(!days.length) return; S.mpTypeAuto=S.mpTypeAuto||{}; let s=null, ch=false;
+    days.forEach(d=>{ if(S.mpTypeAuto[d]) return; const t=mpGetTasksForDay(d).find(x=>x.type==='type'); if(!t) return;
+      s=s||mpState(); S.mpTypeAuto[d]=true; ch=true;
+      if(!s.done[t.id]){ s.done[t.id]=true; s.doneAt[t.id]=d; } });
+    if(ch){ if(s) mpSave(s); save(); }
+  }catch(e){ console.warn(e); }
+}
 function renderAll() {
+  try{ mpSyncMonkeytype(); }catch(e){}
   const m = document.getElementById('main');
   const tab = S.currentTab;
   // Reset padding for non-fullscreen tabs
@@ -10244,13 +10257,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.91
+//  DONNA JURA — GIST SYNC  v4.92
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.91';
+const DJ_VERSION = '4.92';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
