@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.95</title>
+<title>⚖️ Donna Jura v4.96</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5367,11 +5367,50 @@ function oeRenameExam(key,i,newText){
   const ex=S.oldExams[key]?.[i]; newText=(newText||'').trim(); if(!ex||!newText||newText===ex.text) return false;
   const old=ex.text; ex.text=newText;
   S.oeRenamed=S.oeRenamed||{}; S.oeRenamed[key+'|'+old]=newText; delete S.oeRenamed[key+'|'+newText];
-  oeFixLinks(); return true;
+  oeFixLinks(); try{ if(oeFixSemesters()){ mpApplyExamExclusions(); } }catch(e){ console.warn(e); } return true;
+}
+// Semester im Namen geändert (z.B. «Hs 21 …» → «Hs 20 …»): Prüfung ins richtige Semester verschieben
+// und Masterplan-Einträge (Badge, Verknüpfung) mitziehen
+function oeFixSemesters(){
+  let ch=false;
+  for(const k of Object.keys(S.oldExams||{})){
+    const km=k.match(/^(pr|oeff)_((?:FS|HS)\d{2})$/); if(!km) continue;
+    const g=km[1], oldSem=km[2];
+    for(const e of [...(S.oldExams[k]||[])]){
+      if(e.isExam===false) continue;
+      const m=(e.text||'').match(/^\s*(FS|HS)\s?(\d{2})(?!\d)/i); if(!m) continue;
+      const newSem=m[1].toUpperCase()+m[2]; if(newSem===oldSem) continue;
+      const nk=g+'_'+newSem, list=S.oldExams[k];
+      list.splice(list.indexOf(e),1);
+      S.oldExams[nk]=S.oldExams[nk]||[]; S.oldExams[nk].push(e);
+      // Lösungsdateien mitnehmen, wenn im alten Semester keine Prüfung mehr übrig ist
+      const left=list.some(x=>x.isExam!==false);
+      if(!left){ list.filter(x=>x.isExam===false).forEach(x=>{ if(!S.oldExams[nk].some(y=>y.text===x.text)) S.oldExams[nk].push(x); }); delete S.oldExams[k]; }
+      S.oldExamSemesters=S.oldExamSemesters||[]; if(!S.oldExamSemesters.includes(newSem)) S.oldExamSemesters.push(newSem);
+      // Sync: alter Eintrag gilt als gelöscht, neuer als wiederhergestellt
+      S.oeTomb=S.oeTomb||{}; const ts=Date.now(); S.oeTomb[k+'|'+(e.text||'')]=ts; S.oeTomb[nk+'|'+(e.text||'')]=-ts;
+      // Masterplan-Einträge mitziehen
+      const reSem=new RegExp('\\b'+oldSem.slice(0,2)+'(\\s?)'+oldSem.slice(2)+'\\b','i');
+      const fix=s=>String(s||'').replace(reSem,(x,sp)=>newSem.slice(0,2)+sp+newSem.slice(2));
+      const isG=b=>{ const u=String(b||'').toUpperCase(); return g==='pr'?/\bPR\b/.test(u):u.includes('ÖFF'); };
+      for(const t of (S.mpExtraTasks||[])){
+        if(t.oeLink&&t.oeLink.key===k&&(!t.oeLink.text||t.oeLink.text===e.text||!left)){ t.oeLink.key=nk; t.oeLink.idx=S.oldExams[nk].indexOf(e); t.oeLink.text=e.text; t.badge=fix(t.badge); t.text=fix(t.text); }
+        else if(!left&&(t.type==='exam'||t.type==='probe')&&isG(t.badge)&&reSem.test(t.badge)){ t.badge=fix(t.badge); t.text=fix(t.text); }
+      }
+      if(!left){ S.mpRenames=S.mpRenames||{};
+        for(const w of Object.values(MP_WEEKS_ORIG)) for(const d of w.days) for(const t of d.tasks){
+          if(t.type!=='exam'&&t.type!=='probe') continue;
+          const rn=S.mpRenames[t.id]||{}; const b=rn.badge||t.badge||'';
+          if(isG(b)&&reSem.test(b)) S.mpRenames[t.id]={...rn, badge:fix(b), text:fix(rn.text||t.text), oeLink:{key:nk,idx:S.oldExams[nk].indexOf(e),text:e.text}};
+        } }
+      ch=true;
+    }
+  }
+  return ch;
 }
 function oeFixLinks(){
   const R=S.oeRenamed||{};
-  for(const t of (S.mpExtraTasks||[])){ const L=t.oeLink; if(!L||!L.text) continue;
+  for(const t of [...(S.mpExtraTasks||[]), ...Object.values(S.mpRenames||{})]){ const L=t&&t.oeLink; if(!L||!L.text) continue;
     const l=S.oldExams[L.key]||[]; let x=L.text,n=0;
     while(!l.some(e=>e.text===x)&&R[L.key+'|'+x]&&n++<20) x=R[L.key+'|'+x];
     if(x!==L.text&&l.some(e=>e.text===x)){ const old=L.text; L.text=x; if(t.text&&t.text.startsWith(old)) t.text=x+t.text.slice(old.length); }
@@ -9126,9 +9165,9 @@ function mpFindLinked(chipId){
   for(const wk of Object.values(MP_WEEKS)) for(const d of wk.days) for(const t of d.tasks) if(t.id===chipId){badge=t.badge||'';break;}
   if(!badge) for(const t of (S.mpExtraTasks||[])) if(t.id===chipId){badge=t.badge||'';break;}
   if(S.mpRenames&&S.mpRenames[chipId]&&S.mpRenames[chipId].badge) badge=S.mpRenames[chipId].badge;
-  { const c=(S.mpExtraTasks||[]).find(t=>t.id===chipId); if(c&&c.oeLink){ const l=S.oldExams[c.oeLink.key]||[];
-      const j=c.oeLink.text?l.findIndex(e=>e.text===c.oeLink.text):c.oeLink.idx;
-      if(j>=0&&l[j]) return {type:'oe', key:c.oeLink.key, idx:j}; if(c.oeLink.text) return null; } }
+  { const c0=(S.mpExtraTasks||[]).find(t=>t.id===chipId); const L=(c0&&c0.oeLink)||((S.mpRenames||{})[chipId]||{}).oeLink; if(L){ const l=S.oldExams[L.key]||[];
+      const j=L.text?l.findIndex(e=>e.text===L.text):L.idx;
+      if(j>=0&&l[j]) return {type:'oe', key:L.key, idx:j}; if(L.text&&c0) return null; } }
   if(!badge) return null;
   { let chip=null; for(const wk of Object.values(MP_WEEKS)) for(const d of wk.days) for(const t of d.tasks) if(t.id===chipId) chip=t;
     if(!chip) chip=(S.mpExtraTasks||[]).find(t=>t.id===chipId);
@@ -9446,6 +9485,7 @@ function oeApplyTomb(){
   return ch;
 }
 function mpApplyExamExclusions(){
+  try{ if(oeFixSemesters()) setTimeout(()=>{ try{ save(); }catch(e){} },0); }catch(e){ console.warn(e); }
   try{ oeFixLinks(); }catch(e){}
   try{ oeApplyTomb(); }catch(e){}
   const del=S.oeDeleted||{};
@@ -10321,13 +10361,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.95
+//  DONNA JURA — GIST SYNC  v4.96
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.95';
+const DJ_VERSION = '4.96';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
