@@ -1,6 +1,6 @@
-// Donna Jura Service Worker v4.94
+// Donna Jura Service Worker v4.95
 // Versionsnummer ändern = Update-Banner erscheint auf allen Geräten
-const CACHE = 'donna-jura-v4.94';
+const CACHE = 'donna-jura-v4.95';
 const ASSETS = [
   './',
   './index.html',

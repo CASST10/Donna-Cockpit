@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.94</title>
+<title>⚖️ Donna Jura v4.95</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -2865,9 +2865,9 @@ function loadState() {
       'pr_FS08': [mk('FS 08 Pr II + III')],
       'pr_FS14': [mk('Fs 14 Pr II + III Lö',false), mk('Fs 14 Pr II + III (Sachverhalt)')],
       'pr_FS16': [mk('FS 16 Pr II + III Lö',false), mk('FS 16 Pr II +III (Sachverhalt)')],
-      'pr_FS18': [mk('Fs 18 Pr II + III (Sachverhalt, keine Lö)')],
+      'pr_FS18': [mk('Fs 18 Pr II + III (Sachverhalt)')],
       'pr_FS21': [mk('Fs 21 PR II +III Prüfung + Lö (Prüfung + Lö)')],
-      'pr_FS22': [mk('FS 22 PR II + III (Sachverhalt, keine Lö)')],
+      'pr_FS22': [mk('FS 22 PR II + III (Sachverhalt)')],
       'pr_FS23': [mk('Fs 23 PR II+III Prüfung + Lö (Prüfung + Lö)')],
       'pr_FS25': [mk('FS 25 Lö Pr II +III',false), mk('FS 25 PR II +III (Sachverhalt)')],
       'pr_FS26': [mk('Fs 26 Lö PR II + III',false), mk('Fs 26 PR II + III (Sachverhalt)')],
@@ -8362,7 +8362,7 @@ function addManualTime(){
 // ====== INIT ======
 (function(){
   loadState();
-  renderAll();
+  try{ renderAll(); }catch(e){ console.warn('init render',e); }
   setInterval(updateTimebar,30000);
   setInterval(updatePomoDisplay,1000);
   setInterval(updateZenDisplay,1000);
@@ -9579,6 +9579,11 @@ try{ if(!S._mpWorkdayFix2){ S._mpWorkdayFix2=true; S._mpWorkdayFix1=true; const 
   mpSave(s); save(); window._mpWorkdayFix=out;
   if(out.length) setTimeout(()=>{ S.mpLastPlan={date:t0,ids:bad.filter(b=>s.moves[b.t.id]!==b.date).map(b=>b.t.id)}; save(); renderAll(); mpShowPlanResult(out,'💼 Von Arbeitstagen (Mo/Do) weggenommen'); },1500);
 } }catch(e){ console.warn(e); }
+// Privatrecht hat immer Lösungen: «keine Lö» aus PR-Prüfungsnamen entfernen (verknüpfte Plan-Einträge ziehen mit)
+setTimeout(()=>{ try{ let ch=false; for(const [k,l] of Object.entries(S.oldExams||{})){ if(!k.startsWith('pr_')) continue;
+  l.forEach((e,i)=>{ const n=(e.text||'').replace(/,\s*keine\s+Lö(sung)?/i,'').replace(/\(\s*keine\s+Lö(sung)?\s*\)/i,'').replace(/\s{2,}/g,' ').trim();
+    if(n&&n!==e.text){ oeRenameExam(k,i,n); ch=true; } }); }
+  if(ch){ save(); renderAll(); } }catch(e){ console.warn(e); } }, 1200);
 setTimeout(()=>{ try{ if(!S._mpPlanOpenExam1){ S._mpPlanOpenExam1=true; window._mpPlanBatch=true; const r=mpPlanOpenExams(true); window._mpPlanBatch=false; window._mpPlanExamSummary=r; save(); renderAll(); if(r.length) mpShowPlanResult(r,'🗺 Offene Prüfungen eingeplant'); } }catch(e){ console.warn(e); } }, 9000);
 setTimeout(()=>{ try{ if(!S._mpExBy2012){ S._mpExBy2012=true; S._mpPlanOpenEx1=true; window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExercises(true); window._mpPlanBatch=false; window._mpPlanSummary=r; save(); renderAll(); if(r.length) mpShowPlanResult(r,'📌 Übungen bis 20.12. eingeplant – danach Fokus Prüfungen'); } }catch(e){ console.warn(e); } }, 8000);
 setTimeout(()=>{ try{ if(!S._mpPlanOpenEx1){ S._mpPlanOpenEx1=true; const r=mpPlanOpenExercises(true); window._mpPlanSummary=r; renderAll(); if(r.length) notify('🗺 Offene Übungen eingeplant: '+r.length+' Einträge'); } }catch(e){ console.warn(e); } }, 8000);
@@ -9982,6 +9987,7 @@ function mpTypeBg(type){
 
 // Hat die verknüpfte Altprüfung eine Lösung? (eigene Lö-Datei oder «Lö/Lösung» im Titel, aber nicht «keine Lö»)
 function oeHasSolution(key){
+  if(String(key).startsWith('pr_')) return true; // Privatrecht: es gibt immer Lösungen
   const list=S.oldExams[key]||[];
   if(list.some(e=>e.isExam===false)) return true;
   return list.some(e=>{ const t=e.text||''; return /Lö|Lösung|Loesung/i.test(t) && !/keine\s+(Lö|Lösung)/i.test(t); });
@@ -10315,13 +10321,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.94
+//  DONNA JURA — GIST SYNC  v4.95
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.94';
+const DJ_VERSION = '4.95';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
