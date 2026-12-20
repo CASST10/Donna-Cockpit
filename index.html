@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.96</title>
+<title>⚖️ Donna Jura v4.97</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -2698,6 +2698,7 @@ var qrcode = function() {
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
       <button class="btn btn-primary" onclick="gistSaveAndSync()">☁ Speichern & Sync</button>
       <button class="btn btn-secondary" onclick="openSyncPairingModal()">📱 Neues Gerät (QR)</button>
+      <button class="btn btn-secondary" onclick="djCopyWidgetLink()" title="Link für das Android-Widget kopieren">🧩 Widget-Link</button>
       <button class="btn btn-secondary" onclick="document.getElementById('gist-modal').style.display='none'">✕ Schliessen</button>
     </div>
     <div id="gist-status" style="font-size:12px;padding:8px;background:var(--bg3);border-radius:6px;display:none"></div>
@@ -10361,13 +10362,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.96
+//  DONNA JURA — GIST SYNC  v4.97
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.96';
+const DJ_VERSION = '4.97';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
@@ -10519,6 +10520,35 @@ function _gMerge_(local, remote){
   return out;
 }
 
+// ── Android-Widget: kleine Tageszusammenfassung, die mit dem Sync in den Gist geht ──
+function djWidgetSummary(){
+  const s=mpState(), out={v:1, at:Date.now(), streak:0, mins:{}, days:{}, exams:[{n:'ÖR',d:'2027-01-08'},{n:'PR',d:'2027-01-11'}]};
+  try{ out.streak=computeStreak(); }catch(e){}
+  const base=new Date();
+  for(let k=0;k<3;k++){ const d=new Date(base); d.setDate(d.getDate()+k); const key=ds(d);
+    out.mins[key]=(S.pomodoros||[]).filter(p=>p.date===key).reduce((a,p)=>a+(p.mins||0),0);
+    let tasks=[]; try{ tasks=mpGetTasksForDay(key).filter(t=>!t.locked&&t.type!=='fixed'&&!(S.mpRenames&&S.mpRenames[t.id]&&S.mpRenames[t.id].hidden)); }catch(e){}
+    out.days[key]=tasks.slice(0,40).map(t=>{
+      const rn=(S.mpRenames||{})[t.id]||{}; const badge=rn.badge||t.badge||''; const text=rn.text||t.text||'';
+      let suf=''; try{ suf=(mpExSuffixHtml(t.id,7)||'').replace(/<[^>]*>/g,'').replace(/&lt;/g,'<').replace(/&amp;/g,'&').trim(); }catch(e){}
+      let st=''; try{ if(t.type==='exam'||t.type==='probe'){ const idx=mpChipSteps(t.id), gs=getMpExamSteps(t.id); st=idx.filter(i=>gs[i]).length+'/'+idx.length; } }catch(e){}
+      let done=false; try{ done=mpIsDoneShown(t,s); }catch(e){ done=!!s.done[t.id]; }
+      return {id:t.id, n:((badge||text)+(suf?' '+suf:'')).slice(0,70), m:(badge&&text&&text!==badge?text:'').slice(0,90), k:t.type||'', s:st, d:done?1:0};
+    });
+  }
+  return out;
+}
+async function djCopyWidgetLink(){
+  const id=_gId(); if(!_gToken()||!id){ notify('⚠ Zuerst den Sync einrichten'); return; }
+  let owner=''; try{ owner=localStorage.getItem('dj_gist_owner')||''; }catch(e){}
+  try{ await gistPushNow(); }catch(e){}
+  if(!owner){ try{ const r=await fetch('https://api.github.com/gists/'+id,{headers:_gHeaders()}); const j=await r.json(); owner=(j.owner&&j.owner.login)||''; if(owner) localStorage.setItem('dj_gist_owner',owner); }catch(e){} }
+  if(!owner){ notify('⚠ Gist nicht erreichbar'); return; }
+  const link='https://gist.githubusercontent.com/'+owner+'/'+id+'/raw/donna-widget.json';
+  try{ await navigator.clipboard.writeText(link); notify('📱 Widget-Link kopiert – im Widget auf «Verbinden» tippen und einfügen'); }
+  catch(e){ prompt('Widget-Link kopieren:',link); }
+}
+
 // ── PUSH ─────────────────────────────────────────────────────────
 async function gistPushNow(){
   const token = _gToken();
@@ -10530,7 +10560,9 @@ async function gistPushNow(){
 
   const files = {
     'donna-jura-data.json': { content: JSON.stringify({state:S, mpState:JSON.parse(localStorage.getItem('donna_mp_v1')||'{}'), device:DEV_ID, pushedAt:Date.now()}) },
+
   };
+  try{ files['donna-widget.json']={ content: JSON.stringify(djWidgetSummary()) }; }catch(e){}
   const payload = { description:'Donna Jura Cockpit – auto sync', public:false, files };
   const gistId = _gId();
   const url   = gistId ? `https://api.github.com/gists/${gistId}` : 'https://api.github.com/gists';
@@ -10542,6 +10574,7 @@ async function gistPushNow(){
     _gRateCheck(resp);
     if(!resp.ok){ const j=await resp.json().catch(()=>{}); throw new Error((j&&j.message)||resp.status); }
     const json = await resp.json();
+    try{ if(json.owner&&json.owner.login) localStorage.setItem('dj_gist_owner', json.owner.login); }catch(e){}
     // Store gist ID for future
     if(!gistId){
       try{ localStorage.setItem('dj_gist_id', json.id); }catch(e){}
