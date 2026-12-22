@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.97</title>
+<title>⚖️ Donna Jura v4.98</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -8955,8 +8955,9 @@ function mpGetTasksForDay(dateStr){
       }
     }
   }
-  // Also include extra tasks
+  // Also include extra tasks (ohne Einträge gelöschter Prüfungen)
   for(const t of (S.mpExtraTasks||[])){
+    if(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id)) continue;
     const rt = S.mpRenames?.[t.id];
     const resolved = rt ? {...t, text:rt.text||t.text, badge:rt.badge||t.badge} : t;
     const eff=s.moves[resolved.id]||t.date;
@@ -10163,7 +10164,7 @@ function renderMasterplan(){
   const s=mpState();
   // calc progress — MP_WEEKS + extra tasks
   let all=0,done=0,prAll=0,prDone=0,oAll=0,oDone=0,exAll=0,exDone=0;
-  const _allTasks=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks)), ...(S.mpExtraTasks||[])];
+  const _allTasks=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks)), ...(S.mpExtraTasks||[]).filter(t=>!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id)))];
   for(const t of _allTasks){
     if(t.locked||t.type==='fixed')continue;
     all++;
@@ -10362,13 +10363,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.97
+//  DONNA JURA — GIST SYNC  v4.98
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.97';
+const DJ_VERSION = '4.98';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
