@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.98</title>
+<title>⚖️ Donna Jura v4.99</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9534,6 +9534,17 @@ try{ if(!S._prFS08FS14){ S._prFS08FS14=true; S.oldExams=S.oldExams||{};
   const yr=x=>parseInt(x.replace(/[A-Z]+/g,'')), sm=x=>x.startsWith('FS')?0:1;
   S.oldExamSemesters=[...new Set([...(S.oldExamSemesters||[]),'FS08','FS14'])].sort((a,b)=>yr(a)-yr(b)||sm(a)-sm(b));
   save(); mpApplyExamExclusions(); } }catch(e){}
+// PR HS23 nachträglich gefunden: in Übersicht aufnehmen und im Masterplan einplanen
+try{ if(!S._prHS23){ S._prHS23=true; S.oldExams=S.oldExams||{};
+  const t='HS 23 Pr II + III';
+  if(!(S.oldExams.pr_HS23||[]).some(e=>e.isExam!==false)) S.oldExams.pr_HS23=[...(S.oldExams.pr_HS23||[]), {text:t,done:false,isExam:true,steps:[false,false,false,false]}];
+  S.oeTomb=S.oeTomb||{}; S.oeTomb['pr_HS23|'+t]=-Date.now(); if(S.oeDeleted) delete S.oeDeleted.pr_HS23;
+  const yr=x=>parseInt(x.replace(/[A-Z]+/g,'')), sm=x=>x.startsWith('FS')?0:1;
+  S.oldExamSemesters=[...new Set([...(S.oldExamSemesters||[]),'HS23'])].sort((a,b)=>yr(a)-yr(b)||sm(a)-sm(b));
+  S._prHS23Plan=false; save(); mpApplyExamExclusions(); } }catch(e){ console.warn(e); }
+setTimeout(()=>{ try{ if(S._prHS23&&!S._prHS23Plan){ S._prHS23Plan=true; const i=(S.oldExams.pr_HS23||[]).findIndex(e=>e.isExam!==false);
+  if(i>=0){ window._mpPlanBatch=true; const r=mpPlanOpenExams(true,{k:'pr_HS23',i}); window._mpPlanBatch=false; save(); renderAll();
+    if(r&&r.length) mpShowPlanResult(r,'🗺 PR HS23 eingeplant'); } } }catch(e){ console.warn(e); } }, 9500);
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
 // Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
@@ -10363,13 +10374,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.98
+//  DONNA JURA — GIST SYNC  v4.99
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.98';
+const DJ_VERSION = '4.99';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
