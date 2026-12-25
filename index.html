@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v4.99</title>
+<title>⚖️ Donna Jura v5.00</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5169,7 +5169,7 @@ function renderOldExamList(group) {
               :`<span style="cursor:text" ondblclick="window['oe_edit_ov_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('oe-ov-inp-${key}-${i}');if(el){el.focus();el.select();}},50)">${ex.text}</span>
                 <button onclick="event.stopPropagation();window['oe_edit_ov_${key}_${i}']=true;renderAll();setTimeout(()=>{const el=document.getElementById('oe-ov-inp-${key}-${i}');if(el){el.focus();el.select();}},50)" style="margin-left:4px;background:none;border:none;color:var(--text2);cursor:pointer;font-size:10px;opacity:.4;padding:0 1px" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='.4'">✎</button>`
             }
-            ${mins>0?`<span style="font-size:9px;color:var(--accent2);margin-left:4px;opacity:.7">⏱${mins}m</span>`:''}
+            ${mins>0?`<span style="font-size:9px;color:var(--accent2);margin-left:4px;opacity:.7">⏱${mins}m</span>`:''}${oeNoteOf(key,i)?'':`<button onclick="event.stopPropagation();oeEditNote('${key}',${i})" title="Notiz hinzufügen" style="margin-left:2px;background:none;border:none;cursor:pointer;font-size:10px;opacity:.35;padding:0 1px">📝</button>`}${oeNoteHtml(key,i,10)}
           </td>
           ${!isLoesungOnly
             ?[0,1,2,3].map(si=>`<td style="padding:4px 6px;text-align:center">${oeCircle(ex.steps[si],si,key,i)}</td>`).join('')
@@ -5272,7 +5272,7 @@ function renderOldExamList(group) {
         return `<tr style="${allStepsDone?'opacity:.45;':''}${isLoesungOnly?'opacity:.35;':''}${isDimRow?'opacity:.4;':''}border-bottom:1px solid rgba(255,255,255,.04)">
           <td style="padding:4px 10px;min-width:0">
             <div style="display:flex;align-items:center;gap:5px">
-              ${nameCell}${hasLoFile?'<span title="Lösung als separate Datei vorhanden" style="font-size:9px;color:rgba(255,200,80,.75);background:rgba(255,200,80,.08);border:1px solid rgba(255,200,80,.25);border-radius:3px;padding:0 4px;margin-left:4px">📄 Lö</span>':''}
+              ${nameCell}${oeNoteOf(key,i)?'':`<button onclick="event.stopPropagation();oeEditNote('${key}',${i})" title="Notiz hinzufügen" style="background:none;border:none;cursor:pointer;font-size:10px;opacity:.35;padding:0 1px">📝</button>`}${hasLoFile?'<span title="Lösung als separate Datei vorhanden" style="font-size:9px;color:rgba(255,200,80,.75);background:rgba(255,200,80,.08);border:1px solid rgba(255,200,80,.25);border-radius:3px;padding:0 4px;margin-left:4px">📄 Lö</span>':''}
             </div>
           </td>
           ${OE_STEPS.map((step,si)=>{
@@ -5367,6 +5367,7 @@ function addOldExamFlat(group, sem) {
 function oeRenameExam(key,i,newText){
   const ex=S.oldExams[key]?.[i]; newText=(newText||'').trim(); if(!ex||!newText||newText===ex.text) return false;
   const old=ex.text; ex.text=newText;
+  if(S.oeNotes&&S.oeNotes[key+'|'+old]){ S.oeNotes[key+'|'+newText]=S.oeNotes[key+'|'+old]; S.oeNotes[key+'|'+old]=''; }
   S.oeRenamed=S.oeRenamed||{}; S.oeRenamed[key+'|'+old]=newText; delete S.oeRenamed[key+'|'+newText];
   oeFixLinks(); try{ if(oeFixSemesters()){ mpApplyExamExclusions(); } }catch(e){ console.warn(e); } return true;
 }
@@ -5382,6 +5383,7 @@ function oeFixSemesters(){
       const m=(e.text||'').match(/^\s*(FS|HS)\s?(\d{2})(?!\d)/i); if(!m) continue;
       const newSem=m[1].toUpperCase()+m[2]; if(newSem===oldSem) continue;
       const nk=g+'_'+newSem, list=S.oldExams[k];
+      if(S.oeNotes&&S.oeNotes[k+'|'+e.text]){ S.oeNotes[nk+'|'+e.text]=S.oeNotes[k+'|'+e.text]; S.oeNotes[k+'|'+e.text]=''; }
       list.splice(list.indexOf(e),1);
       S.oldExams[nk]=S.oldExams[nk]||[]; S.oldExams[nk].push(e);
       // Lösungsdateien mitnehmen, wenn im alten Semester keine Prüfung mehr übrig ist
@@ -5417,6 +5419,15 @@ function oeFixLinks(){
     if(x!==L.text&&l.some(e=>e.text===x)){ const old=L.text; L.text=x; if(t.text&&t.text.startsWith(old)) t.text=x+t.text.slice(old.length); }
   }
 }
+// Notizen zu Altprüfungen (S.oeNotes['key|text'], eigene Map → übersteht den Sync)
+function oeNoteKey(key,i){ const e=(S.oldExams[key]||[])[i]; return e?key+'|'+(e.text||''):''; }
+function oeNoteOf(key,i){ const k=oeNoteKey(key,i); return k?((S.oeNotes||{})[k]||''):''; }
+function oeEditNote(key,i){ const k=oeNoteKey(key,i); if(!k) return;
+  const v=prompt('📝 Notiz zu «'+S.oldExams[key][i].text+'»:', oeNoteOf(key,i)); if(v===null) return;
+  S.oeNotes=S.oeNotes||{}; if(v.trim()) S.oeNotes[k]=v.trim(); else S.oeNotes[k]=''; save(); renderAll(); }
+function oeNoteHtml(key,i,size){ const n=oeNoteOf(key,i); if(!n) return '';
+  const esc=n.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  return `<div onclick="event.stopPropagation();oeEditNote('${key}',${i})" title="Notiz bearbeiten" style="cursor:pointer;font-size:${size||10}px;font-weight:400;color:#e3b341;margin-top:2px;white-space:normal">📝 ${esc}</div>`; }
 function oeRenameFromInput(key,i,val,flag){ oeRenameExam(key,i,val); window[flag]=false; save(); renderAll(); }
 function setOeStep(key, i, si, val) {
   const ex = S.oldExams[key]?.[i];
@@ -9066,6 +9077,8 @@ function mpShowEditPopup(id, chipEl){
     +'<input id="mpp-badge" value="'+curBadge.replace(/"/g,'&quot;')+'" placeholder="Kurzbadge (optional)" style="width:100%;font-size:11px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--text);box-sizing:border-box;margin-bottom:8px">'
     +(lkItem?'<div style="font-size:9px;color:var(--text2);margin-bottom:2px">🔗 '+lkLabel+' (wird dort mitgeändert)</div>'
       +'<input id="mpp-link" value="'+String(lkItem.text||'').replace(/"/g,'&quot;')+'" style="width:100%;font-size:11px;padding:3px 6px;border:1px solid rgba(88,166,255,.5);border-radius:4px;background:var(--bg);color:var(--text);box-sizing:border-box;margin-bottom:8px">':'')
+    +(lk&&lk.type==='oe'&&lkItem?'<div style="font-size:9px;color:var(--text2);margin-bottom:2px">📝 Notiz zur Prüfung</div>'
+      +'<textarea id="mpp-note" rows="2" style="width:100%;font-size:11px;padding:3px 6px;border:1px solid rgba(227,179,65,.5);border-radius:4px;background:var(--bg);color:var(--text);box-sizing:border-box;margin-bottom:8px;resize:vertical">'+oeNoteOf(lk.key,lk.idx).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</textarea>':'')
     +'<div style="display:flex;gap:5px">'
       +'<button onclick="mpSaveEditPopup(\''+id+'\')" style="flex:1;font-size:11px;padding:3px 8px;background:rgba(88,166,255,.15);border:1px solid var(--accent);border-radius:4px;cursor:pointer;color:var(--accent)">✓ Speichern</button>'
       +'<button onclick="mpDeleteChip(\''+id+'\','+isExtra+')" style="font-size:11px;padding:3px 8px;background:rgba(255,80,80,.1);border:1px solid rgba(255,80,80,.4);border-radius:4px;cursor:pointer;color:#ff5555">✕ Löschen</button>'
@@ -9087,6 +9100,8 @@ function mpSaveEditPopup(id){
   const badge=(document.getElementById('mpp-badge')?.value||'').trim();
   if(!text) return;
   // Verknüpfte Prüfung/Übung in der Übersicht mit umbenennen
+  const noteInp=document.getElementById('mpp-note');
+  if(noteInp){ let lk=null; try{ lk=mpFindLinked(id); }catch(e){} const k=lk&&lk.type==='oe'?oeNoteKey(lk.key,lk.idx):''; if(k){ S.oeNotes=S.oeNotes||{}; S.oeNotes[k]=noteInp.value.trim(); } }
   const linkInp=document.getElementById('mpp-link');
   if(linkInp){ const nv=linkInp.value.trim(); let lk=null; try{ lk=mpFindLinked(id); }catch(e){}
     if(lk&&nv){ if(lk.type==='oe') oeRenameExam(lk.key,lk.idx,nv);
@@ -9303,8 +9318,9 @@ function mpExSuffixHtml(id,size){
   try{ const t=(S.mpExtraTasks||[]).find(x=>x.id===id)||Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks)).find(x=>x.id===id);
     if(!t) return '';
     if(t.type==='exam'||t.type==='probe'){ const l=mpFindLinked(id); if(!l||l.type!=='oe') return '';
-      const e=(S.oldExams[l.key]||[])[l.idx]; const n=e?oeShortName(e.text):''; if(!n) return '';
-      return `<span title="${e.text.replace(/"/g,'&quot;')}" style="font-weight:400;opacity:.8"> · ${n.replace(/</g,'&lt;')}</span>`; }
+      const e=(S.oldExams[l.key]||[])[l.idx]; const n=e?oeShortName(e.text):''; const note=e?oeNoteOf(l.key,l.idx):'';
+      const nt=note?`<span title="📝 ${note.replace(/"/g,'&quot;').replace(/</g,'&lt;')}" style="margin-left:2px">📝</span>`:'';
+      return (n?`<span title="${e.text.replace(/"/g,'&quot;')}" style="font-weight:400;opacity:.8"> · ${n.replace(/</g,'&lt;')}</span>`:'')+nt; }
     if(t.type!=='pr'&&t.type!=='oeff') return '';
     const l=mpFindLinked(id); if(!l||l.type!=='ex') return '';
     const e=(S.exercises[l.key]||[])[l.idx]; if(!e) return '';
@@ -9545,6 +9561,10 @@ try{ if(!S._prHS23){ S._prHS23=true; S.oldExams=S.oldExams||{};
 setTimeout(()=>{ try{ if(S._prHS23&&!S._prHS23Plan){ S._prHS23Plan=true; const i=(S.oldExams.pr_HS23||[]).findIndex(e=>e.isExam!==false);
   if(i>=0){ window._mpPlanBatch=true; const r=mpPlanOpenExams(true,{k:'pr_HS23',i}); window._mpPlanBatch=false; save(); renderAll();
     if(r&&r.length) mpShowPlanResult(r,'🗺 PR HS23 eingeplant'); } } }catch(e){ console.warn(e); } }, 9500);
+// Notiz: PR FS23 Korrektur – MC-Teil schon ins Gesetz übertragen
+try{ if(!S._noteFS23mc){ S._noteFS23mc=true; const l=S.oldExams.pr_FS23||[]; const i=l.findIndex(e=>e.isExam!==false);
+  if(i>=0){ const k='pr_FS23|'+l[i].text, add='Korrektur: Multiple-Choice-Teil bereits ins Gesetz übertragen'; S.oeNotes=S.oeNotes||{};
+    if(!(S.oeNotes[k]||'').includes('Multiple-Choice')) S.oeNotes[k]=(S.oeNotes[k]?S.oeNotes[k]+' · ':'')+add; save(); } } }catch(e){ console.warn(e); }
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
 // Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
@@ -10374,13 +10394,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v4.99
+//  DONNA JURA — GIST SYNC  v5.00
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '4.99';
+const DJ_VERSION = '5.00';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
