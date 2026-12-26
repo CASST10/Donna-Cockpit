@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.01</title>
+<title>⚖️ Donna Jura v5.02</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -10018,6 +10018,29 @@ function mpPlanOpenExams(silent,only){
   if(!silent){ renderAll(); notify(summary.length?`🗺 ${summary.length} Prüfungen eingeplant/verschoben`:'✓ Alle offenen Prüfungen sind schon eingeplant'); }
   return summary;
 }
+// Abgleich Prüfungsübersicht ⇄ Masterplan: Gelöschte ausblenden, erledigte Schritte übernehmen,
+// jede Prüfung mit offenen Schritten hat danach einen offenen Eintrag ab heute
+function mpSyncExamsWithOverview(silent){
+  try{ oeApplyTomb(); }catch(e){} try{ mpApplyExamExclusions(); }catch(e){}
+  try{ mpRecomputeExamChips(); }catch(e){} try{ mpEnforceSolved(); }catch(e){}
+  window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]};
+  let r=[]; try{ r=mpPlanOpenExams(true)||[]; }catch(e){ console.warn(e); } window._mpPlanBatch=false;
+  try{ mpApplyExamExclusions(); }catch(e){}
+  const s=mpState(), t0=ds(new Date()), keep=[]; let total=0, allDone=0;
+  const chips=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date})))),...(S.mpExtraTasks||[]).filter(t=>!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id))).map(t=>({t,date:s.moves[t.id]||t.date}))]
+    .filter(({t})=>t.type==='exam'||t.type==='probe').map(c=>({...c,l:mpFindLinked(c.t.id)}));
+  const newIds=new Set((S.mpLastPlan&&S.mpLastPlan.ids)||[]);
+  for(const [k,list] of Object.entries(S.oldExams||{})){ if(!/^(pr|oeff)_/.test(k)) continue;
+    (list||[]).forEach((e,i)=>{ if(e.isExam===false) return; total++;
+      if([0,1,2,3].every(j=>(e.steps||[])[j])){ allDone++; return; }
+      const fut=chips.filter(c=>c.l&&c.l.type==='oe'&&c.l.key===k&&c.l.idx===i&&c.date>=t0&&!s.done[c.t.id]&&!newIds.has(c.t.id)).sort((a,b)=>a.date.localeCompare(b.date));
+      if(fut.length) keep.push(`✓ ${mpChipLabel(fut[0].t)} → ${fut[0].date.slice(8,10)}.${fut[0].date.slice(5,7)}.`); }); }
+  save(); renderAll();
+  const head=`${total} Prüfungen in der Übersicht · ${allDone} ganz erledigt · ${total-allDone} mit offenen Schritten im Plan`;
+  if(!silent||r.length) mpShowPlanResult([head, r.length?`${r.length} neu eingeplant/verschoben, Rest bleibt wie geplant.`:'Alles war schon abgeglichen – nichts verschoben.', ...r, ...keep],'🔄 Abgleich Prüfungsübersicht ⇄ Masterplan');
+  return r;
+}
+setTimeout(()=>{ try{ if(!S._mpSyncOv1){ S._mpSyncOv1=true; mpSyncExamsWithOverview(false); } }catch(e){ console.warn(e); } }, 10500);
 function mpPlanOpenAll(){
   window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]};
   const a=mpPlanOpenExercises(true), b=mpPlanOpenExams(true); window._mpPlanBatch=false; save(); renderAll();
@@ -10046,10 +10069,10 @@ function mpShowPlanResult(lines,title){
     const y=+m[2]<6?2027:2026, d=`${y}-${m[2]}-${m[1]}`; (groups[d]=groups[d]||[]).push(l.replace(/\s*→ \d\d\.\d\d\.$/,'')); });
   const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const icon=l=>l.startsWith('＋')?'<span style="color:#3fb950">＋ neu</span>':l.startsWith('↪')?'<span style="color:#ff8c42">↪ verschoben</span>':'<span style="color:var(--text2)">✓ bleibt</span>';
-  const body=Object.keys(groups).sort().map(d=>{ const dd=new Date(d+'T12:00:00');
+  const body=other.map(l=>`<div style="font-size:12px;color:var(--text2);margin-bottom:6px">${esc(l)}</div>`).join('')+Object.keys(groups).sort().map(d=>{ const dd=new Date(d+'T12:00:00');
     return `<div style="margin-bottom:8px"><div style="font-size:11px;font-weight:700;color:var(--accent);margin-bottom:3px">${wd[dd.getDay()]} ${dd.getDate()}. ${ms[dd.getMonth()]}</div>`
       +groups[d].map(l=>`<div style="display:flex;gap:8px;font-size:12px;padding:2px 0 2px 8px"><span style="min-width:78px;font-size:10px">${icon(l)}</span><span>${esc(l.replace(/^[＋↪✓]\s*/,''))}</span></div>`).join('')+'</div>'; }).join('')
-    +other.map(l=>`<div style="font-size:12px;color:var(--text2)">${esc(l)}</div>`).join('');
+    +'';
   const m=document.createElement('div');
   m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
   m.onclick=e=>{ if(e.target===m) m.remove(); };
@@ -10364,6 +10387,7 @@ function renderMasterplan(){
       </div>
       ${mpRateSummary()}
       <div style="font-size:10px;color:var(--text2);display:flex;flex-direction:column;gap:3px;justify-content:center;border-left:1px solid var(--border);padding-left:14px">
+        <button onclick="mpSyncExamsWithOverview(false)" title="Prüfungsübersicht und Masterplan abgleichen: gelöschte Prüfungen ausblenden, erledigte Schritte übernehmen, fehlende Prüfungen einplanen" style="align-self:flex-start;font-size:10px;padding:2px 8px;margin-bottom:4px;background:rgba(63,185,80,.1);border:1px solid rgba(63,185,80,.35);border-radius:5px;color:#3fb950;cursor:pointer">🔄 Abgleich Prüfungen</button>
         <button onclick="mpPlanOpenAll()" title="Alle Übungen und Prüfungen mit offenen Schritten in die nächsten Tage einplanen (Überfälliges wird nach vorne verschoben)" style="align-self:flex-start;font-size:10px;padding:2px 8px;margin-bottom:4px;background:rgba(88,166,255,.1);border:1px solid rgba(88,166,255,.35);border-radius:5px;color:var(--accent);cursor:pointer">📌 Offene Übungen + Prüfungen einplanen</button>
         <div style="font-size:9px;font-weight:700;color:var(--text2);letter-spacing:.05em;text-transform:uppercase;margin-bottom:2px">Schritte (S1–S4)</div>
         <div style="display:flex;gap:5px;align-items:center"><span style="font-size:9px;font-weight:700;color:var(--accent);min-width:16px">S1</span><span style="font-size:9px">Sachverhalt lesen &amp; strukturieren</span></div>
@@ -10415,13 +10439,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.01
+//  DONNA JURA — GIST SYNC  v5.02
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.01';
+const DJ_VERSION = '5.02';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
