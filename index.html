@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.02</title>
+<title>⚖️ Donna Jura v5.03</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -8907,11 +8907,11 @@ const MP_WEEKS = {
       {id:'mp010304',type:'rep',badge:'REFLEX',text:'Fehleranalyse · alles bereit für Prüfungswoche',locked:true},
       {id:'mp010305',type:'fixed',badge:'💤',text:'früh schlafen!',locked:true}]}
   ]},
-  kw1:{label:'KW1',title:'4.–10. Jan',note:'Keine Arbeit diese Woche · 🎯 Mo Probe PR · Di Probe Öff (HS26 F9) · Mi REP · Do REP · Fr 8.1 PRÜFUNG ÖFF · Sa+So letzte PR-Rep',days:[
+  kw1:{label:'KW1',title:'4.–10. Jan',note:'Keine Arbeit diese Woche · 🎯 Mo Generalprobe PR (Prüfung HS25) · Di Generalprobe Öff (Probeklausur HS26 = F9) · Mi REP · Do REP · Fr 8.1 PRÜFUNG ÖFF · Sa+So letzte PR-Rep',days:[
     {date:'2027-01-04',label:'Mo 4.1',tasks:[
-      {id:'mp010401',type:'probe',badge:'🎯 PROBE PR',text:'HS 25 PR: Probedurchlauf (vm, unter Prüfungsbedingungen)',time:'4h vm',locked:true}]},
+      {id:'mp010401',type:'probe',badge:'🎯 HS25 PR Probe',text:'Generalprobe PR = Prüfung HS 25 PR II + III (vm, unter Prüfungsbedingungen)',time:'4h vm',locked:true}]},
     {date:'2027-01-05',label:'Di 5.1',tasks:[
-      {id:'mp010501',type:'probe',badge:'🎯 HS26 PK Öff',text:'HS 26 Öff Probeprüfung (= Übung F9): Probedurchlauf (5h)',time:'5h vm',locked:true},
+      {id:'mp010501',type:'probe',badge:'🎯 HS26 Öff Probe',text:'Generalprobe Öff = Probeklausur HS 26 (= Übung F9, keine Altprüfung), 5h',time:'5h vm',locked:true},
       {id:'mp010502',type:'rep',badge:'REP',text:'Fehler aus Probe sofort analysieren',time:'2h nm'},
       {id:'mp010503',type:'fixed',badge:'💤',text:'abend — früh schlafen!',locked:true}]},
     {date:'2027-01-06',label:'Mi 6.1',tasks:[
@@ -10459,13 +10459,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.02
+//  DONNA JURA — GIST SYNC  v5.03
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.02';
+const DJ_VERSION = '5.03';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
