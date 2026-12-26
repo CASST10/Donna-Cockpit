@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.05</title>
+<title>⚖️ Donna Jura v5.06</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5272,7 +5272,7 @@ function renderOldExamList(group) {
         return `<tr style="${allStepsDone?'opacity:.45;':''}${isLoesungOnly?'opacity:.35;':''}${isDimRow?'opacity:.4;':''}border-bottom:1px solid rgba(255,255,255,.04)">
           <td style="padding:4px 10px;min-width:0">
             <div style="display:flex;align-items:center;gap:5px">
-              ${nameCell}${oeNoteOf(key,i)?'':`<button onclick="event.stopPropagation();oeEditNote('${key}',${i})" title="Notiz hinzufügen" style="background:none;border:none;cursor:pointer;font-size:10px;opacity:.35;padding:0 1px">📝</button>`}${hasLoFile?'<span title="Lösung als separate Datei vorhanden" style="font-size:9px;color:rgba(255,200,80,.75);background:rgba(255,200,80,.08);border:1px solid rgba(255,200,80,.25);border-radius:3px;padding:0 4px;margin-left:4px">📄 Lö</span>':''}
+              ${nameCell}${oeNoteHtml(key,i,10)}${oeNoteOf(key,i)?'':`<button onclick="event.stopPropagation();oeEditNote('${key}',${i})" title="Notiz hinzufügen" style="background:none;border:none;cursor:pointer;font-size:10px;opacity:.35;padding:0 1px">📝</button>`}${hasLoFile?'<span title="Lösung als separate Datei vorhanden" style="font-size:9px;color:rgba(255,200,80,.75);background:rgba(255,200,80,.08);border:1px solid rgba(255,200,80,.25);border-radius:3px;padding:0 4px;margin-left:4px">📄 Lö</span>':''}
             </div>
           </td>
           ${OE_STEPS.map((step,si)=>{
@@ -5427,7 +5427,7 @@ function oeEditNote(key,i){ const k=oeNoteKey(key,i); if(!k) return;
   S.oeNotes=S.oeNotes||{}; if(v.trim()) S.oeNotes[k]=v.trim(); else S.oeNotes[k]=''; save(); renderAll(); }
 function oeNoteHtml(key,i,size){ const n=oeNoteOf(key,i); if(!n) return '';
   const esc=n.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
-  return `<div onclick="event.stopPropagation();oeEditNote('${key}',${i})" title="Notiz bearbeiten" style="cursor:pointer;font-size:${size||10}px;font-weight:400;color:#e3b341;margin-top:2px;white-space:normal">📝 ${esc}</div>`; }
+  return `<span onclick="event.stopPropagation();oeEditNote('${key}',${i})" title="Notiz bearbeiten" style="cursor:pointer;font-size:${size||10}px;font-weight:400;color:#e3b341;margin-left:6px">📝 ${esc}</span>`; }
 function oeRenameFromInput(key,i,val,flag){ oeRenameExam(key,i,val); window[flag]=false; save(); renderAll(); }
 function setOeStep(key, i, si, val) {
   const ex = S.oldExams[key]?.[i];
@@ -9319,7 +9319,8 @@ function mpExSuffixHtml(id,size){
     if(!t) return '';
     if(t.type==='exam'||t.type==='probe'){ const l=mpFindLinked(id); if(!l||l.type!=='oe') return '';
       const e=(S.oldExams[l.key]||[])[l.idx]; const n=e?oeShortName(e.text):''; const note=e?oeNoteOf(l.key,l.idx):'';
-      const nt=note?`<span title="📝 ${note.replace(/"/g,'&quot;').replace(/</g,'&lt;')}" style="margin-left:2px">📝</span>`:'';
+      const nq=note.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+      const nt=note?`<span class="oe-note" title="📝 ${nq}" style="margin-left:3px;font-weight:400;color:#e3b341">📝 ${nq}</span>`:'';
       return (n?`<span title="${e.text.replace(/"/g,'&quot;')}" style="font-weight:400;opacity:.8"> · ${n.replace(/</g,'&lt;')}</span>`:'')+nt; }
     if(t.type!=='pr'&&t.type!=='oeff') return '';
     const l=mpFindLinked(id); if(!l||l.type!=='ex') return '';
@@ -10481,13 +10482,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.05
+//  DONNA JURA — GIST SYNC  v5.06
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.05';
+const DJ_VERSION = '5.06';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
