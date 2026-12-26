@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.04</title>
+<title>⚖️ Donna Jura v5.05</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9602,6 +9602,12 @@ setTimeout(()=>{ try{ if(S._prHS21b&&S._prHS21bPlan===false){ S._prHS21bPlan=tru
   const i=(S.oldExams[key]||[]).findIndex(e=>e.isExam!==false); if(i<0) return;
   window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExams(true,{k:key,i}); window._mpPlanBatch=false; save(); renderAll();
   if(r&&r.length) mpShowPlanResult(r,'🗺 PR HS21 eingeplant'); } }catch(e){ console.warn(e); } }, 10200);
+// Notizen Öff FS19 / HS18: nur durchlesen
+try{ if(!S._noteFS19HS18){ S._noteFS19HS18=true; S.oeNotes=S.oeNotes||{};
+  [['oeff_FS19','Nur durchlesen – keine Lösung, aber von Hobersch'],['oeff_HS18','Auch nur durchlesen – keine Lösung']].forEach(([key,add])=>{
+    const l=S.oldExams[key]||[]; const i=l.findIndex(e=>e.isExam!==false); if(i<0) return;
+    const k=key+'|'+l[i].text; if(!(S.oeNotes[k]||'').includes(add)) S.oeNotes[k]=(S.oeNotes[k]?S.oeNotes[k]+' · ':'')+add; });
+  save(); } }catch(e){ console.warn(e); }
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
 // Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
@@ -10475,13 +10481,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.04
+//  DONNA JURA — GIST SYNC  v5.05
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.04';
+const DJ_VERSION = '5.05';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
