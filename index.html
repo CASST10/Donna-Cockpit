@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.06</title>
+<title>⚖️ Donna Jura v5.07</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9605,10 +9605,34 @@ setTimeout(()=>{ try{ if(S._prHS21b&&S._prHS21bPlan===false){ S._prHS21bPlan=tru
   if(r&&r.length) mpShowPlanResult(r,'🗺 PR HS21 eingeplant'); } }catch(e){ console.warn(e); } }, 10200);
 // Notizen Öff FS19 / HS18: nur durchlesen
 try{ if(!S._noteFS19HS18){ S._noteFS19HS18=true; S.oeNotes=S.oeNotes||{};
-  [['oeff_FS19','Nur durchlesen – keine Lösung, aber von Hobersch'],['oeff_HS18','Auch nur durchlesen – keine Lösung']].forEach(([key,add])=>{
+  [['oeff_FS19','Nur durchlesen – keine Lösung, aber von Hubersch'],['oeff_HS18','Auch nur durchlesen – keine Lösung']].forEach(([key,add])=>{
     const l=S.oldExams[key]||[]; const i=l.findIndex(e=>e.isExam!==false); if(i<0) return;
     const k=key+'|'+l[i].text; if(!(S.oeNotes[k]||'').includes(add)) S.oeNotes[k]=(S.oeNotes[k]?S.oeNotes[k]+' · ':'')+add; });
   save(); } }catch(e){ console.warn(e); }
+// Öff FS15 (wieder) aufnehmen, Notiz «Hubersch-Prüfung»; FS19-Notiz: Hobersch → Hubersch
+try{ if(!S._oeffFS15){ S._oeffFS15=true; S.oldExams=S.oldExams||{}; const key='oeff_FS15';
+  if(!(S.oldExams[key]||[]).some(e=>e.isExam!==false)){
+    const delKeys=Object.keys(S.oeDeleted||{}).filter(k=>S.oeDeleted[k]&&S.oeDeleted[k].key===key);
+    let items=delKeys.flatMap(k=>S.oeDeleted[k].items||[]);
+    if(!items.some(e=>e.isExam!==false)) items=[...items,{text:'FS 15 Öff Klausur',done:false,isExam:true,steps:[false,false,false,false]}];
+    S.oldExams[key]=(S.oldExams[key]||[]).filter(e=>!items.some(x=>x.text===e.text)).concat(items);
+    delKeys.forEach(k=>delete S.oeDeleted[k]); S._oeffFS15Plan=false; }
+  S._oeffFS15Plan=false;
+  S.oeTomb=S.oeTomb||{}; const ts=Date.now(); (S.oldExams[key]||[]).forEach(e=>{ S.oeTomb[key+'|'+(e.text||'')]=-ts; });
+  Object.keys(S.oeTomb).forEach(k=>{ if(k.startsWith(key+'|')&&S.oeTomb[k]>0) S.oeTomb[k]=-ts; });
+  const yr=x=>parseInt(x.replace(/[A-Z]+/g,'')), sm=x=>x.startsWith('FS')?0:1;
+  S.oldExamSemesters=[...new Set([...(S.oldExamSemesters||[]),'FS15'])].sort((a,b)=>yr(a)-yr(b)||sm(a)-sm(b));
+  S.oeNotes=S.oeNotes||{}; const l=S.oldExams[key]; const i=l.findIndex(e=>e.isExam!==false);
+  if(i>=0){ const k=key+'|'+l[i].text; if(!(S.oeNotes[k]||'').includes('Hubersch')) S.oeNotes[k]=(S.oeNotes[k]?S.oeNotes[k]+' · ':'')+'Hubersch-Prüfung'; }
+  Object.keys(S.oeNotes).forEach(k=>{ if(S.oeNotes[k]) S.oeNotes[k]=S.oeNotes[k].replace(/Hobersch/g,'Hubersch'); });
+  save(); mpApplyExamExclusions(); } }catch(e){ console.warn(e); }
+setTimeout(()=>{ try{ if(S._oeffFS15&&S._oeffFS15Plan===false){ S._oeffFS15Plan=true; const key='oeff_FS15', s=mpState(), t0=ds(new Date());
+  const i=(S.oldExams[key]||[]).findIndex(e=>e.isExam!==false); if(i<0) return;
+  const ahead=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date})))),...(S.mpExtraTasks||[]).filter(t=>!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id))).map(t=>({t,date:s.moves[t.id]||t.date}))]
+    .some(({t,date})=>t.type==='exam'&&date>=t0&&!s.done[t.id]&&(()=>{ const l=mpFindLinked(t.id); return l&&l.type==='oe'&&l.key===key; })());
+  if(ahead){ save(); renderAll(); return; }
+  window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExams(true,{k:key,i}); window._mpPlanBatch=false; save(); renderAll();
+  if(r&&r.length) mpShowPlanResult(r,'🗺 Öff FS15 eingeplant'); } }catch(e){ console.warn(e); } }, 10400);
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
 // Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
@@ -10482,13 +10506,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.06
+//  DONNA JURA — GIST SYNC  v5.07
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.06';
+const DJ_VERSION = '5.07';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
