@@ -10020,27 +10020,47 @@ function mpPlanOpenExams(silent,only){
 }
 // Abgleich Prüfungsübersicht ⇄ Masterplan: Gelöschte ausblenden, erledigte Schritte übernehmen,
 // jede Prüfung mit offenen Schritten hat danach einen offenen Eintrag ab heute
+function mpShowSyncReport(head,sub,lines){
+  const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const col=l=>l.startsWith('⚠')?'#ff7b72':l.startsWith('＋')?'#3fb950':l.startsWith('✓')?'var(--text2)':'var(--text)';
+  const sec=(t,arr)=>`<div style="font-size:11px;font-weight:800;letter-spacing:1px;color:var(--accent);margin:10px 0 4px">${t}</div>`+(arr.length?arr.map(l=>`<div style="font-size:12px;padding:2px 0 2px 6px;color:${col(l)}">${esc(l)}</div>`).join(''):'<div style="font-size:12px;color:var(--text2);padding-left:6px">keine Prüfungen</div>');
+  const m=document.createElement('div');
+  m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px';
+  m.onclick=ev=>{ if(ev.target===m) m.remove(); };
+  m.innerHTML=`<div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:16px 18px;width:100%;max-width:560px;max-height:85vh;overflow:auto">
+    <div style="font-size:15px;font-weight:800;margin-bottom:6px">🔄 Abgleich Prüfungsübersicht ⇄ Masterplan</div>
+    <div style="font-size:12px;margin-bottom:2px">${esc(head)}</div><div style="font-size:12px;color:var(--text2)">${esc(sub)}</div>
+    ${sec('ÖFFENTLICHES RECHT',lines.oeff)}${sec('PRIVATRECHT',lines.pr)}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn btn-secondary" onclick="this.closest('div[style*=fixed]').remove();switchTab('masterplan')">Zum Masterplan</button><button class="btn btn-primary" onclick="this.closest('div[style*=fixed]').remove()">OK</button></div></div>`;
+  document.body.appendChild(m);
+}
 function mpSyncExamsWithOverview(silent){
   try{ oeApplyTomb(); }catch(e){} try{ mpApplyExamExclusions(); }catch(e){}
   try{ mpRecomputeExamChips(); }catch(e){} try{ mpEnforceSolved(); }catch(e){}
   window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]};
   let r=[]; try{ r=mpPlanOpenExams(true)||[]; }catch(e){ console.warn(e); } window._mpPlanBatch=false;
   try{ mpApplyExamExclusions(); }catch(e){}
-  const s=mpState(), t0=ds(new Date()), keep=[]; let total=0, allDone=0;
+  const s=mpState(), t0=ds(new Date()); let total=0, allDone=0; const lines={oeff:[],pr:[]}, miss=[];
   const chips=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date})))),...(S.mpExtraTasks||[]).filter(t=>!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id))).map(t=>({t,date:s.moves[t.id]||t.date}))]
     .filter(({t})=>t.type==='exam'||t.type==='probe').map(c=>({...c,l:mpFindLinked(c.t.id)}));
-  const newIds=new Set((S.mpLastPlan&&S.mpLastPlan.ids)||[]);
-  for(const [k,list] of Object.entries(S.oldExams||{})){ if(!/^(pr|oeff)_/.test(k)) continue;
-    (list||[]).forEach((e,i)=>{ if(e.isExam===false) return; total++;
-      if([0,1,2,3].every(j=>(e.steps||[])[j])){ allDone++; return; }
-      const fut=chips.filter(c=>c.l&&c.l.type==='oe'&&c.l.key===k&&c.l.idx===i&&c.date>=t0&&!s.done[c.t.id]&&!newIds.has(c.t.id)).sort((a,b)=>a.date.localeCompare(b.date));
-      if(fut.length) keep.push(`✓ ${mpChipLabel(fut[0].t)} → ${fut[0].date.slice(8,10)}.${fut[0].date.slice(5,7)}.`); }); }
+  const newIds=new Set((S.mpLastPlan&&S.mpLastPlan.ids)||[]), dd=d=>d.slice(8,10)+'.'+d.slice(5,7)+'.';
+  const semKey=k=>{ const m=k.match(/_(FS|HS)(\d{2})/); return m?(+m[2])*2+(m[1]==='HS'?1:0):0; };
+  for(const g of ['oeff','pr']){
+    const keys=Object.keys(S.oldExams||{}).filter(k=>k.startsWith(g+'_')).sort((a,b)=>semKey(a)-semKey(b));
+    for(const k of keys) (S.oldExams[k]||[]).forEach((e,i)=>{ if(e.isExam===false) return; total++;
+      const st=[0,1,2,3].map(j=>!!(e.steps||[])[j]), nm=(e.text||k).slice(0,34);
+      if(st.every(Boolean)){ allDone++; lines[g].push(`✓ ${nm} – alle Schritte erledigt`); return; }
+      const fut=chips.filter(c=>c.l&&c.l.type==='oe'&&c.l.key===k&&c.l.idx===i&&c.date>=t0&&!s.done[c.t.id]).sort((a,b)=>a.date.localeCompare(b.date));
+      const openSt=st.map((v,j)=>v?null:j+1).filter(Boolean).join('+');
+      if(!fut.length){ miss.push(nm); lines[g].push(`⚠ ${nm} – Schritt ${openSt} NICHT eingeplant`); return; }
+      lines[g].push(`${fut.some(c=>newIds.has(c.t.id))?'＋ neu':'📅'} ${nm} – Schritt ${openSt} → ${fut.map(c=>dd(c.date)).join(', ')}`); }); }
   save(); renderAll();
-  const head=`${total} Prüfungen in der Übersicht · ${allDone} ganz erledigt · ${total-allDone} mit offenen Schritten im Plan`;
-  if(!silent||r.length) mpShowPlanResult([head, r.length?`${r.length} neu eingeplant/verschoben, Rest bleibt wie geplant.`:'Alles war schon abgeglichen – nichts verschoben.', ...r, ...keep],'🔄 Abgleich Prüfungsübersicht ⇄ Masterplan');
+  const head=`${total} Prüfungen in der Übersicht · ${allDone} ganz erledigt · ${total-allDone-miss.length} mit offenen Schritten eingeplant`+(miss.length?` · ⚠ ${miss.length} ohne Termin`:'');
+  if(!silent||r.length) mpShowSyncReport(head, r.length?`${r.length} neu eingeplant/verschoben (orange umrandet), Rest bleibt wie geplant.`:'Alles war schon abgeglichen – nichts verschoben.', lines);
   return r;
 }
 setTimeout(()=>{ try{ if(!S._mpSyncOv1){ S._mpSyncOv1=true; mpSyncExamsWithOverview(false); } }catch(e){ console.warn(e); } }, 10500);
+setTimeout(()=>{ try{ if(S._mpSyncOv1&&!S._mpSyncOv2){ S._mpSyncOv2=true; mpSyncExamsWithOverview(false); } }catch(e){ console.warn(e); } }, 11500);
 function mpPlanOpenAll(){
   window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]};
   const a=mpPlanOpenExercises(true), b=mpPlanOpenExams(true); window._mpPlanBatch=false; save(); renderAll();
