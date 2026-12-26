@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.03</title>
+<title>⚖️ Donna Jura v5.04</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9586,6 +9586,22 @@ setTimeout(()=>{ try{ if(S._oeffHS23&&S._oeffHS23Plan===false){ S._oeffHS23Plan=
   if(ahead){ save(); renderAll(); return; }
   window._mpPlanBatch=true; const r=mpPlanOpenExams(true,{k:key,i}); window._mpPlanBatch=false; save(); renderAll();
   if(r&&r.length) mpShowPlanResult(r,'🗺 Öff HS23 eingeplant'); } }catch(e){ console.warn(e); } }, 9800);
+// PR HS21 (wieder) aufnehmen – die frühere HS21 wurde auf HS20 umbenannt
+try{ if(!S._prHS21b){ S._prHS21b=true; S.oldExams=S.oldExams||{}; const key='pr_HS21';
+  if(!(S.oldExams[key]||[]).some(e=>e.isExam!==false)){
+    const delKeys=Object.keys(S.oeDeleted||{}).filter(k=>S.oeDeleted[k]&&S.oeDeleted[k].key===key);
+    let items=delKeys.flatMap(k=>S.oeDeleted[k].items||[]).filter(e=>!/^\s*hs\s?20/i.test(e.text||''));
+    if(!items.some(e=>e.isExam!==false)) items=[...items,{text:'HS 21 Pr II + III',done:false,isExam:true,steps:[false,false,false,false]}];
+    S.oldExams[key]=(S.oldExams[key]||[]).filter(e=>!items.some(x=>x.text===e.text)).concat(items);
+    delKeys.forEach(k=>delete S.oeDeleted[k]); S._prHS21bPlan=false;
+    S.oeTomb=S.oeTomb||{}; const ts=Date.now(); items.forEach(e=>{ S.oeTomb[key+'|'+(e.text||'')]=-ts; }); }
+  const yr=x=>parseInt(x.replace(/[A-Z]+/g,'')), sm=x=>x.startsWith('FS')?0:1;
+  S.oldExamSemesters=[...new Set([...(S.oldExamSemesters||[]),'HS21'])].sort((a,b)=>yr(a)-yr(b)||sm(a)-sm(b));
+  save(); mpApplyExamExclusions(); } }catch(e){ console.warn(e); }
+setTimeout(()=>{ try{ if(S._prHS21b&&S._prHS21bPlan===false){ S._prHS21bPlan=true; const key='pr_HS21';
+  const i=(S.oldExams[key]||[]).findIndex(e=>e.isExam!==false); if(i<0) return;
+  window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExams(true,{k:key,i}); window._mpPlanBatch=false; save(); renderAll();
+  if(r&&r.length) mpShowPlanResult(r,'🗺 PR HS21 eingeplant'); } }catch(e){ console.warn(e); } }, 10200);
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
 // Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
@@ -10459,13 +10475,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.03
+//  DONNA JURA — GIST SYNC  v5.04
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.03';
+const DJ_VERSION = '5.04';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
