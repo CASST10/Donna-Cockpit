@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.07</title>
+<title>⚖️ Donna Jura v5.08</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9633,6 +9633,32 @@ setTimeout(()=>{ try{ if(S._oeffFS15&&S._oeffFS15Plan===false){ S._oeffFS15Plan=
   if(ahead){ save(); renderAll(); return; }
   window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExams(true,{k:key,i}); window._mpPlanBatch=false; save(); renderAll();
   if(r&&r.length) mpShowPlanResult(r,'🗺 Öff FS15 eingeplant'); } }catch(e){ console.warn(e); } }, 10400);
+// Prüfung sicherstellen (wiederherstellen/anlegen), Notiz ergänzen, ohne künftigen Termin einplanen
+function oeEnsureExam(key,defText,note,flag){
+  try{ if(S[flag]) return; S[flag]=true; S.oldExams=S.oldExams||{};
+    if(!(S.oldExams[key]||[]).some(e=>e.isExam!==false)){
+      const delKeys=Object.keys(S.oeDeleted||{}).filter(k=>S.oeDeleted[k]&&S.oeDeleted[k].key===key);
+      let items=delKeys.flatMap(k=>S.oeDeleted[k].items||[]);
+      if(!items.some(e=>e.isExam!==false)) items=[...items,{text:defText,done:false,isExam:true,steps:[false,false,false,false]}];
+      S.oldExams[key]=(S.oldExams[key]||[]).filter(e=>!items.some(x=>x.text===e.text)).concat(items);
+      delKeys.forEach(k=>delete S.oeDeleted[k]); }
+    S.oeTomb=S.oeTomb||{}; const ts=Date.now(); (S.oldExams[key]||[]).forEach(e=>{ S.oeTomb[key+'|'+(e.text||'')]=-ts; });
+    Object.keys(S.oeTomb).forEach(k=>{ if(k.startsWith(key+'|')&&S.oeTomb[k]>0) S.oeTomb[k]=-ts; });
+    const sem=key.split('_')[1], yr=x=>parseInt(x.replace(/[A-Z]+/g,'')), sm=x=>x.startsWith('FS')?0:1;
+    S.oldExamSemesters=[...new Set([...(S.oldExamSemesters||[]),sem])].sort((a,b)=>yr(a)-yr(b)||sm(a)-sm(b));
+    const l=S.oldExams[key], i=l.findIndex(e=>e.isExam!==false);
+    if(note&&i>=0){ S.oeNotes=S.oeNotes||{}; const k=key+'|'+l[i].text; if(!(S.oeNotes[k]||'').includes(note)) S.oeNotes[k]=(S.oeNotes[k]?S.oeNotes[k]+' · ':'')+note; }
+    S[flag+'Plan']=false; save(); mpApplyExamExclusions();
+  }catch(e){ console.warn(e); }
+  setTimeout(()=>{ try{ if(S[flag+'Plan']!==false) return; S[flag+'Plan']=true; const s=mpState(), t0=ds(new Date());
+    const i=(S.oldExams[key]||[]).findIndex(e=>e.isExam!==false); if(i<0) return;
+    const ahead=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date})))),...(S.mpExtraTasks||[]).filter(t=>!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id))).map(t=>({t,date:s.moves[t.id]||t.date}))]
+      .some(({t,date})=>t.type==='exam'&&date>=t0&&!s.done[t.id]&&(()=>{ const l=mpFindLinked(t.id); return l&&l.type==='oe'&&l.key===key; })());
+    if(ahead){ save(); renderAll(); return; }
+    window._mpPlanBatch=true; S.mpLastPlan={date:ds(new Date()),ids:[]}; const r=mpPlanOpenExams(true,{k:key,i}); window._mpPlanBatch=false; save(); renderAll();
+    if(r&&r.length) mpShowPlanResult(r,'🗺 '+key.replace('oeff_','Öff ').replace('pr_','PR ')+' eingeplant'); }catch(e){ console.warn(e); } }, 10600);
+}
+oeEnsureExam('oeff_FS24','FS 24 Öff Klausur','Durchlesen – von Hofer','_oeffFS24');
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
 // Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
@@ -10506,13 +10532,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.07
+//  DONNA JURA — GIST SYNC  v5.08
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.07';
+const DJ_VERSION = '5.08';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
