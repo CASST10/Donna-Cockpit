@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.00</title>
+<title>⚖️ Donna Jura v5.01</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9565,6 +9565,27 @@ setTimeout(()=>{ try{ if(S._prHS23&&!S._prHS23Plan){ S._prHS23Plan=true; const i
 try{ if(!S._noteFS23mc){ S._noteFS23mc=true; const l=S.oldExams.pr_FS23||[]; const i=l.findIndex(e=>e.isExam!==false);
   if(i>=0){ const k='pr_FS23|'+l[i].text, add='Korrektur: Multiple-Choice-Teil bereits ins Gesetz übertragen'; S.oeNotes=S.oeNotes||{};
     if(!(S.oeNotes[k]||'').includes('Multiple-Choice')) S.oeNotes[k]=(S.oeNotes[k]?S.oeNotes[k]+' · ':'')+add; save(); } } }catch(e){ console.warn(e); }
+// Öff HS23 (wieder) aufnehmen: in Übersicht und Masterplan
+try{ if(!S._oeffHS23){ S._oeffHS23=true; S.oldExams=S.oldExams||{}; const key='oeff_HS23';
+  if(!(S.oldExams[key]||[]).some(e=>e.isExam!==false)){
+    const delKeys=Object.keys(S.oeDeleted||{}).filter(k=>S.oeDeleted[k]&&S.oeDeleted[k].key===key);
+    let items=delKeys.flatMap(k=>S.oeDeleted[k].items||[]);
+    if(!items.some(e=>e.isExam!==false)) items=[...items,{text:'HS 23 Öff Klausur',done:false,isExam:true,steps:[false,false,false,false]}];
+    S.oldExams[key]=(S.oldExams[key]||[]).filter(e=>!items.some(x=>x.text===e.text)).concat(items);
+    delKeys.forEach(k=>delete S.oeDeleted[k]); S._oeffHS23Plan=false; }
+  S.oeTomb=S.oeTomb||{}; const ts=Date.now(); (S.oldExams[key]||[]).forEach(e=>{ S.oeTomb[key+'|'+(e.text||'')]=-ts; });
+  Object.keys(S.oeTomb).forEach(k=>{ if(k.startsWith(key+'|')&&S.oeTomb[k]>0) S.oeTomb[k]=-ts; });
+  const yr=x=>parseInt(x.replace(/[A-Z]+/g,'')), sm=x=>x.startsWith('FS')?0:1;
+  S.oldExamSemesters=[...new Set([...(S.oldExamSemesters||[]),'HS23'])].sort((a,b)=>yr(a)-yr(b)||sm(a)-sm(b));
+  save(); mpApplyExamExclusions(); } }catch(e){ console.warn(e); }
+setTimeout(()=>{ try{ if(S._oeffHS23&&S._oeffHS23Plan===false){ S._oeffHS23Plan=true; const key='oeff_HS23', s=mpState(), t0=ds(new Date());
+  const i=(S.oldExams[key]||[]).findIndex(e=>e.isExam!==false); if(i<0) return;
+  // schon ein offener Eintrag ab heute im Plan? Dann nichts tun
+  const ahead=[...Object.values(MP_WEEKS).flatMap(w=>w.days.flatMap(d=>d.tasks.map(t=>({t,date:s.moves[t.id]||d.date})))),...(S.mpExtraTasks||[]).filter(t=>!(window._mpHiddenExtra&&window._mpHiddenExtra.has(t.id))).map(t=>({t,date:s.moves[t.id]||t.date}))]
+    .some(({t,date})=>t.type==='exam'&&date>=t0&&!s.done[t.id]&&(()=>{ const l=mpFindLinked(t.id); return l&&l.type==='oe'&&l.key===key; })());
+  if(ahead){ save(); renderAll(); return; }
+  window._mpPlanBatch=true; const r=mpPlanOpenExams(true,{k:key,i}); window._mpPlanBatch=false; save(); renderAll();
+  if(r&&r.length) mpShowPlanResult(r,'🗺 Öff HS23 eingeplant'); } }catch(e){ console.warn(e); } }, 9800);
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
 // Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
@@ -10394,13 +10415,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.00
+//  DONNA JURA — GIST SYNC  v5.01
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.00';
+const DJ_VERSION = '5.01';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
