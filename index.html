@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.09</title>
+<title>⚖️ Donna Jura v5.10</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -4843,6 +4843,7 @@ function renderExerciseList(group) {
         <div style="height:5px;border-radius:4px;background:${allDone===allTotal&&allTotal>0?'var(--accent2)':'var(--accent)'};width:${allTotal?Math.round(allDone/allTotal*100):0}%;transition:width .4s"></div>
       </div>
       <span style="font-size:11px;color:var(--text2)">${allTotal>0?Math.round(allDone/allTotal*100)+'%':''}</span>
+      ${exDeletedFor(group).length?`<button onclick="exRestoreMenu('${group}')" title="Gelöschte Übungen wiederherstellen" style="font-size:10px;padding:2px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text2);white-space:nowrap">↩ Gelöschte (${exDeletedFor(group).length})</button>`:''}
       <button onclick="window['ex_overview_${group}']=!${overviewMode};renderAll()"
         style="font-size:10px;padding:2px 8px;background:var(--bg2);border:1px solid var(--border);border-radius:4px;cursor:pointer;color:var(--text2);white-space:nowrap">
         ${overviewMode?'⋮ Details':'≡ Übersicht'}
@@ -4903,6 +4904,7 @@ function renderExerciseList(group) {
                         <button onclick="mpPlanItem('ex','${key}',${i})" title="Offene Schritte im Masterplan einplanen" style="font-size:9px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer">🗺</button>
                         <button onclick="addExToToday('${key}',${i})" title="+Heute" style="font-size:9px;padding:1px 4px;background:rgba(63,185,80,.12);border:1px solid rgba(63,185,80,.25);border-radius:3px;color:var(--accent2);cursor:pointer">+H</button>
                         <button onclick="startPomoForExercise('${key}',${i})" title="Pomodoro" style="font-size:9px;padding:1px 3px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>
+                        <button onclick="exDeleteExercise('${key}',${i})" title="Übung löschen" style="font-size:9px;padding:1px 3px;background:rgba(255,80,80,.08);border:1px solid rgba(255,80,80,.25);border-radius:3px;color:#ff7b72;cursor:pointer">🗑</button>
                       </div>
                     </td>
                   </tr>`;
@@ -4950,7 +4952,7 @@ function renderExerciseList(group) {
                   <button onclick="mpPlanItem('ex','${key}',${i})" title="Offene Schritte im Masterplan einplanen" style="font-size:9px;padding:1px 4px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.3);border-radius:3px;color:#7cb9ff;cursor:pointer">🗺</button>
                   <button onclick="addExToToday('${key}',${i})" style="font-size:9px;padding:1px 4px;background:rgba(63,185,80,.12);border:1px solid rgba(63,185,80,.25);border-radius:3px;color:var(--accent2);cursor:pointer;white-space:nowrap">+H</button>
                   <button onclick="startPomoForExercise('${key}',${i})" title="Pomodoro für diese Übung starten" style="font-size:9px;padding:1px 4px;background:rgba(255,122,61,.12);border:1px solid rgba(255,122,61,.3);border-radius:3px;color:#ff9a5c;cursor:pointer">🍅</button>
-                  <button onclick="S.exercises['${key}'].splice(${i},1);save();renderAll()" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.3);cursor:pointer" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.3)'">✕</button>
+                  <button onclick="exDeleteExercise('${key}',${i})" title="Übung löschen" style="font-size:9px;background:none;border:none;color:rgba(255,80,80,.3);cursor:pointer" onmouseover="this.style.color='rgba(255,80,80,.8)'" onmouseout="this.style.color='rgba(255,80,80,.3)'">✕</button>
                 </div>
                 ${subOpen?`<div style="padding:3px 8px 6px 14px;display:flex;flex-direction:column;gap:2px;border-top:1px solid var(--border)">
                   ${STEPS.map((step,si)=>{
@@ -5097,7 +5099,8 @@ function addExercise(key) {
   if(!text) return;
   S.exercises[key]=S.exercises[key]||[];
   S.exercises[key].push({text, done:false, steps:[false,false,false,false]});
-  inp.value=''; save(); renderAll();
+  if(S.exTomb&&S.exTomb[key+'|'+text]>0) S.exTomb[key+'|'+text]=-Date.now();
+  inp.value=''; save(); mpApplyExamExclusions(); renderAll();
 }
 
 function semesterSortKey(sem) {
@@ -9464,6 +9467,35 @@ function oeDeleteExam(key,i){
   }
   save(); mpApplyExamExclusions(); renderAll();
 }
+function exFallOf(text){ const m=(text||'').match(/^\s*F(?:ALL)?\s*(\d{1,2})\b/i)||(text||'').match(/\bF(?:ALL)?\s?(\d{1,2})\b/i); return m?parseInt(m[1]):null; }
+function exDeletedFor(group){ return Object.keys(S.exDeleted||{}).filter(k=>{ const d=S.exDeleted[k]; return d&&d.key&&d.key.startsWith(group+'_'); }); }
+function exDeleteExercise(key,i){
+  const list=S.exercises[key]||[]; const ex=list[i]; if(!ex) return;
+  if(!confirm(`Übung «${ex.text}» löschen?\n\nSie ist dann nicht mehr in der Übungsübersicht und nicht mehr im Masterplan.\n\nÜber «↩ Gelöschte» kannst du sie wiederherstellen.`)) return;
+  S.exTomb=S.exTomb||{}; S.exTomb[key+'|'+(ex.text||'')]=Date.now();
+  S.exDeleted=S.exDeleted||{}; S.exDeleted[key+'#'+Date.now()]={key, item:ex, idx:i};
+  list.splice(i,1);
+  save(); mpApplyExamExclusions(); renderAll(); notify('🗑 Übung gelöscht');
+}
+function exRestoreMenu(group){
+  const keys=exDeletedFor(group); if(!keys.length) return;
+  const lines=keys.map((k,n)=>`${n+1}: ${S.exDeleted[k].key.split('_')[1]} · ${S.exDeleted[k].item.text}`);
+  const ans=prompt('Welche Übung wiederherstellen? Nummer eingeben (oder «alle»):\n\n'+lines.join('\n'));
+  if(ans===null) return;
+  const pick = ans.trim().toLowerCase()==='alle' ? keys : [keys[parseInt(ans)-1]].filter(Boolean);
+  pick.forEach(k=>{ const d=S.exDeleted[k]; if(!d) return;
+    S.exTomb=S.exTomb||{}; S.exTomb[d.key+'|'+(d.item.text||'')]=-Date.now();
+    const l=S.exercises[d.key]=S.exercises[d.key]||[];
+    if(!l.some(e=>e.text===d.item.text)) l.splice(Math.min(d.idx??l.length,l.length),0,d.item);
+    delete S.exDeleted[k]; });
+  save(); mpApplyExamExclusions(); renderAll();
+}
+function exApplyTomb(){
+  const t=S.exTomb||{}; let ch=false;
+  for(const [k,l] of Object.entries(S.exercises||{})){ if(!Array.isArray(l)) continue;
+    const keep=l.filter(e=>!(t[k+'|'+(e.text||'')]>0)); if(keep.length!==l.length){ ch=true; S.exercises[k]=keep; } }
+  return ch;
+}
 function oeRestoreMenu(group){
   const keys=oeDeletedFor(group); if(!keys.length) return;
   const lines=keys.map((k,n)=>`${n+1}: ${(S.oeDeleted[k].items||[]).filter(e=>e.isExam!==false).map(e=>e.text).join(', ')||k}`);
@@ -9507,9 +9539,17 @@ function mpApplyExamExclusions(){
   try{ if(oeFixSemesters()) setTimeout(()=>{ try{ save(); }catch(e){} },0); }catch(e){ console.warn(e); }
   try{ oeFixLinks(); }catch(e){}
   try{ oeApplyTomb(); }catch(e){}
+  try{ exApplyTomb(); }catch(e){}
+  // gelöschte Übungen: Gruppe_Semester_Fall, sofern keine Übung mit dieser Fallnummer mehr existiert
+  const exGone=new Set();
+  try{ Object.entries(S.exTomb||{}).forEach(([k,ts])=>{ if(!(ts>0)) return; const j=k.indexOf('|'), key=k.slice(0,j), f=exFallOf(k.slice(j+1)); if(f==null) return;
+    if(!(S.exercises[key]||[]).some(e=>exFallOf(e.text)===f)) exGone.add(key+'_F'+f); }); }catch(e){}
   const del=S.oeDeleted||{};
   const excluded=new Set(Object.values(del).filter(d=>d&&d.key&&!(S.oldExams[d.key]||[]).some(e=>e.isExam!==false)).map(d=>d.key));
   const hidden=t=>{
+    if(exGone.size){ const b0=(((S.mpRenames||{})[t.id]||{}).badge||t.badge||'').toUpperCase(), sm=b0.match(/(FS|HS)\s?(\d{2})/), fm=b0.match(/\bF(\d{1,2})\b/);
+      const g0=/\bPR\b/.test(b0)?'pr':b0.includes('ÖFF')?'oeff':null;
+      if(sm&&fm&&g0&&exGone.has(g0+'_'+sm[1]+sm[2]+'_F'+parseInt(fm[1]))) return true; }
     if(t.type!=='exam'&&t.type!=='probe') return false;
     const b=(((S.mpRenames||{})[t.id]||{}).badge||t.badge||'').toUpperCase();
     if(/\bF\d{1,2}\b/.test(b)) return false;
@@ -10535,13 +10575,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.09
+//  DONNA JURA — GIST SYNC  v5.10
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.09';
+const DJ_VERSION = '5.10';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
@@ -10631,7 +10671,8 @@ function _gMerge(local, remote){
   if(!remote || typeof remote !== 'object') return local;
   if(!local  || typeof local  !== 'object') return remote;
   const _tomb=(()=>{ const a=local.oeTomb||{}, b=remote.oeTomb||{}, t={}; new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{ const x=a[k]||0, y=b[k]||0; t[k]=Math.abs(x)>=Math.abs(y)?x:y; }); return t; })();
-  const _res=_gMerge_(local, remote); _res.oeTomb=_tomb; return _res;
+  const _exT=(()=>{ const a=local.exTomb||{}, b=remote.exTomb||{}, t={}; new Set([...Object.keys(a),...Object.keys(b)]).forEach(k=>{ const x=a[k]||0, y=b[k]||0; t[k]=Math.abs(x)>=Math.abs(y)?x:y; }); return t; })();
+  const _res=_gMerge_(local, remote); _res.oeTomb=_tomb; _res.exTomb=_exT; return _res;
 }
 function _gMerge_(local, remote){
 
