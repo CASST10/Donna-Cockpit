@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.10</title>
+<title>⚖️ Donna Jura v5.11</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -9702,6 +9702,17 @@ function oeEnsureExam(key,defText,note,flag){
 try{ if(!S._fs24fix){ S._fs24fix=true; Object.keys(S.oeNotes||{}).forEach(k=>{ if(k.startsWith('oeff_FS24|')&&S.oeNotes[k]){
   S.oeNotes[k]=S.oeNotes[k].split(' · ').filter(x=>!/Hofer/.test(x)).join(' · '); } }); save(); } }catch(e){ console.warn(e); }
 oeEnsureExam('pr_FS24','FS 24 Pr II + III','Durchlesen – von Hofer','_prFS24');
+// Korrektur: FS15 (Hubersch) und FS19-Notiz gehören zu Privatrecht, nicht Öff
+try{ if(!S._fixFS15FS19){ S._fixFS15FS19=true; const ts=Date.now(), key='oeff_FS15';
+  const l=S.oldExams[key]||[];
+  if(l.length){ S.oeTomb=S.oeTomb||{}; l.forEach(e=>{ S.oeTomb[key+'|'+(e.text||'')]=ts; });
+    S.oeDeleted=S.oeDeleted||{}; S.oeDeleted[key]={key,items:l.slice()}; delete S.oldExams[key]; }
+  Object.keys(S.oeNotes||{}).forEach(k=>{
+    if(k.startsWith('oeff_FS15|')) delete S.oeNotes[k];
+    if(k.startsWith('oeff_FS19|')&&S.oeNotes[k]){ const r=S.oeNotes[k].split(' · ').filter(x=>!/Hubersch|Hobersch/.test(x)).join(' · '); if(r) S.oeNotes[k]=r; else delete S.oeNotes[k]; } });
+  save(); mpApplyExamExclusions(); } }catch(e){ console.warn(e); }
+oeEnsureExam('pr_FS15','FS 15 Pr II + III','Hubersch-Prüfung','_prFS15');
+oeEnsureExam('pr_FS19','FS 19 Pr II + III','Nur durchlesen – keine Lösung, aber von Hubersch','_prFS19');
 try{ if(!S._mpPastCollapse1){ S._mpPastCollapse1=true; const t0=ds(new Date()); S.mpCollapsed=S.mpCollapsed||{};
   Object.entries(MP_WEEKS).forEach(([id,w])=>{ if(w.days.length&&w.days[w.days.length-1].date<t0) delete S.mpCollapsed[id]; }); save(); } }catch(e){}
 // Einmalig: künftige Prüfungs-Einträge, bei denen schon Schritte erledigt sind, auf die offenen Schritte umbenennen
@@ -10575,13 +10586,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.10
+//  DONNA JURA — GIST SYNC  v5.11
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.10';
+const DJ_VERSION = '5.11';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
