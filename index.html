@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>⚖️ Donna Jura v5.11</title>
+<title>⚖️ Donna Jura v5.12</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0d1117">
 <!-- kein externes QR-Script mehr — QR wird inline generiert -->
@@ -5784,6 +5784,9 @@ function renderPomodoro() {
         ${swSecs>0&&!swRunning?`<button class="pomo-btn pomo-btn-secondary" style="width:auto" onclick="swSaveAndFinish()">🏁 Beenden</button>`:''}
         ${swSecs>0?`<button class="pomo-btn pomo-btn-secondary" style="width:auto;font-size:10px" onclick="if(confirm('Zurücksetzen?'))swReset()">↺</button>`:''}
       </div>
+      <div style="text-align:center;margin:-2px 0 8px">
+        <button onclick="swAddForgotten()" title="Vergessen, die Stoppuhr (wieder) zu starten? Zeit nachtragen" style="font-size:11px;padding:3px 10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:5px;color:rgba(255,255,255,.75);cursor:pointer">⏪ Zeit nachtragen</button>
+      </div>
       ` : `<div class="pomo-time" id="pomo-display">${displayTime}</div>`}
 
       <div class="pomo-dots">
@@ -6120,6 +6123,34 @@ function _swStartInterval(){
     }, 1000);
 }
 
+// Vergessen, die Stoppuhr zu starten/fortzusetzen → Zeit nachtragen
+function swAddForgotten(){
+  const running=!!(window.SW_running&&window.SW_start);
+  const ref=running?new Date(window.SW_start):new Date();   // bis hierhin fehlt Zeit
+  const hhmm=t=>String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
+  const ans=prompt((running?`Die Stoppuhr läuft seit ${hhmm(ref)}.\nSeit wann hast du wirklich gearbeitet?`:`Wie lange hast du ohne laufende Stoppuhr gearbeitet?`)
+    +`\n\nUhrzeit (z.B. 14:20) oder Minuten (z.B. 25):`);
+  if(ans===null) return; const a=ans.trim().replace('.',':');
+  let mins=0;
+  const m=a.match(/^(\d{1,2}):(\d{2})$/);
+  if(m){ const st=new Date(ref); st.setHours(+m[1],+m[2],0,0); if(st>ref) st.setDate(st.getDate()-1); mins=Math.round((ref-st)/60000); }
+  else if(/^\d+$/.test(a)) mins=parseInt(a);
+  if(!(mins>=1)){ notify('Keine gültige Zeit'); return; }
+  if(mins>12*60){ notify('Mehr als 12 Stunden? Bitte prüfen'); return; }
+  const start=new Date(ref.getTime()-mins*60000);
+  const subj=window.SW_subjSel||document.getElementById('sw-pomo-subj')?.value||S.pomoSubject||'sonstiges';
+  S.pomodoros=S.pomodoros||[];
+  S.pomodoros.push({date:ds(start),subject:subj,mins,manual:true,partial:true,added:true,startTime:hhmm(start),endTime:hhmm(ref)});
+  S.totalMinutes=(S.totalMinutes||0)+mins;
+  // Anzeige: nachgetragene Zeit zählt mit, ist aber schon gespeichert
+  if(running){ window.SW_secs_base=(window.SW_secs_base||0)+mins*60; window.SW_secs=(window.SW_secs||0)+mins*60; }
+  else { window.SW_secs=(window.SW_secs||0)+mins*60; window.SW_secs_base=window.SW_secs; }
+  window.SW_loggedSecs=(window.SW_loggedSecs||0)+mins*60;
+  save(); notify(`⏪ ${mins}min nachgetragen (${hhmm(start)}–${hhmm(ref)})`);
+  if(!running&&confirm('Stoppuhr jetzt weiterlaufen lassen?')){ swToggle(); return; }
+  renderAll();
+  if(!window.SW_follower&&typeof _pomoPushNow==='function') _pomoPushNow();
+}
 function swReset() {
   clearInterval(window.SW_timer);
   window.SW_running = false;
@@ -10586,13 +10617,13 @@ if(S.currentTab==='kalender') setTimeout(mpInjectCalChips, 100);
 </script>
 <script>
 // ═══════════════════════════════════════════════════════════════
-//  DONNA JURA — GIST SYNC  v5.11
+//  DONNA JURA — GIST SYNC  v5.12
 //  Geräteübergreifende Synchronisation via GitHub Gist
 //  Kein Google-Konto nötig · QR-Pairing · Live-Pomodoro
 //  Token nur in localStorage – NIEMALS im Repo oder HTML!
 // ═══════════════════════════════════════════════════════════════
 
-const DJ_VERSION = '5.11';
+const DJ_VERSION = '5.12';
 
 // ═══════════════════════════════════════════════════════════════
 //  GIST SYNC ENGINE
